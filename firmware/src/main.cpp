@@ -9,7 +9,6 @@ void setup() {
     // Initialize serial communication
     Serial.begin(115200);
     
-    // S3 CDC Serial wait
     delay(1000);
     
     Serial.println("==================================================");

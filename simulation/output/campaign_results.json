@@ -1,0 +1,1502 @@
+{
+  "baseline": [
+    {
+      "seed": 7,
+      "routing": "flood",
+      "cycles": 20,
+      "delivery_agg": 0.57,
+      "per_origin": {
+        "BB05": 1.0,
+        "BB02": 0.3,
+        "BB01": 0.35,
+        "BB03": 0.25,
+        "BB04": 0.95
+      },
+      "latency_avg_ms": 373.859649122807,
+      "avg_hops": 1.6140350877192982,
+      "collisions": 99,
+      "hop_drops": 0,
+      "data_tx": 300,
+      "energy_mah": 3.627400000108537,
+      "failovers": 0,
+      "flood_fallbacks": 0,
+      "dead_nodes": [],
+      "final_battery_pct": {
+        "BB01": 99,
+        "BB02": 99,
+        "BB03": 99,
+        "BB04": 99,
+        "BB05": 99,
+        "GATEWAY": 99
+      }
+    },
+    {
+      "seed": 7,
+      "routing": "fadcr",
+      "cycles": 20,
+      "delivery_agg": 0.5046728971962616,
+      "per_origin": {
+        "BB05": 1.0,
+        "BB02": 0.11538461538461539,
+        "BB01": 0.2857142857142857,
+        "BB03": 0.25,
+        "BB04": 1.0
+      },
+      "latency_avg_ms": 335.74074074074076,
+      "avg_hops": 1.5,
+      "collisions": 97,
+      "hop_drops": 0,
+      "data_tx": 236,
+      "energy_mah": 3.1812000000954868,
+      "failovers": 11,
+      "flood_fallbacks": 44,
+      "dead_nodes": [],
+      "final_battery_pct": {
+        "BB01": 99,
+        "BB02": 99,
+        "BB03": 99,
+        "BB04": 99,
+        "BB05": 99,
+        "GATEWAY": 99
+      }
+    },
+    {
+      "seed": 11,
+      "routing": "flood",
+      "cycles": 20,
+      "delivery_agg": 0.53,
+      "per_origin": {
+        "BB05": 1.0,
+        "BB02": 0.25,
+        "BB01": 0.25,
+        "BB03": 0.2,
+        "BB04": 0.95
+      },
+      "latency_avg_ms": 311.0377358490566,
+      "avg_hops": 1.4528301886792452,
+      "collisions": 109,
+      "hop_drops": 0,
+      "data_tx": 297,
+      "energy_mah": 3.5401000001038483,
+      "failovers": 0,
+      "flood_fallbacks": 0,
+      "dead_nodes": [],
+      "final_battery_pct": {
+        "BB01": 99,
+        "BB02": 99,
+        "BB03": 99,
+        "BB04": 99,
+        "BB05": 99,
+        "GATEWAY": 99
+      }
+    },
+    {
+      "seed": 11,
+      "routing": "fadcr",
+      "cycles": 20,
+      "delivery_agg": 0.4642857142857143,
+      "per_origin": {
+        "BB05": 1.0,
+        "BB02": 0.11538461538461539,
+        "BB01": 0.2,
+        "BB03": 0.19230769230769232,
+        "BB04": 1.0
+      },
+      "latency_avg_ms": 344.53846153846155,
+      "avg_hops": 1.5576923076923077,
+      "collisions": 95,
+      "hop_drops": 0,
+      "data_tx": 248,
+      "energy_mah": 3.298600000098304,
+      "failovers": 26,
+      "flood_fallbacks": 46,
+      "dead_nodes": [],
+      "final_battery_pct": {
+        "BB01": 99,
+        "BB02": 99,
+        "BB03": 99,
+        "BB04": 99,
+        "BB05": 99,
+        "GATEWAY": 99
+      }
+    },
+    {
+      "seed": 21,
+      "routing": "flood",
+      "cycles": 20,
+      "delivery_agg": 0.4835164835164835,
+      "per_origin": {
+        "BB05": 0.95,
+        "BB02": 0.15,
+        "BB01": 0.35,
+        "BB03": 0.2,
+        "BB04": 1.0
+      },
+      "latency_avg_ms": 390.47727272727275,
+      "avg_hops": 1.6590909090909092,
+      "collisions": 102,
+      "hop_drops": 0,
+      "data_tx": 245,
+      "energy_mah": 2.8500500000818647,
+      "failovers": 0,
+      "flood_fallbacks": 0,
+      "dead_nodes": [
+        "BB04"
+      ],
+      "final_battery_pct": {
+        "BB01": 99,
+        "BB02": 99,
+        "BB03": 99,
+        "BB04": 99,
+        "BB05": 99,
+        "GATEWAY": 99
+      }
+    },
+    {
+      "seed": 21,
+      "routing": "fadcr",
+      "cycles": 20,
+      "delivery_agg": 0.4117647058823529,
+      "per_origin": {
+        "BB05": 1.0,
+        "BB02": 0.11538461538461539,
+        "BB01": 0.0,
+        "BB03": 0.047619047619047616,
+        "BB04": 0.9
+      },
+      "latency_avg_ms": 260.5,
+      "avg_hops": 1.3333333333333333,
+      "collisions": 60,
+      "hop_drops": 0,
+      "data_tx": 176,
+      "energy_mah": 2.559450000077959,
+      "failovers": 24,
+      "flood_fallbacks": 17,
+      "dead_nodes": [
+        "BB01"
+      ],
+      "final_battery_pct": {
+        "BB01": 99,
+        "BB02": 99,
+        "BB03": 99,
+        "BB04": 99,
+        "BB05": 99,
+        "GATEWAY": 99
+      }
+    },
+    {
+      "seed": 42,
+      "routing": "flood",
+      "cycles": 20,
+      "delivery_agg": 0.5,
+      "per_origin": {
+        "BB05": 1.0,
+        "BB02": 0.2,
+        "BB01": 0.2,
+        "BB03": 0.15,
+        "BB04": 0.95
+      },
+      "latency_avg_ms": 239.12,
+      "avg_hops": 1.3,
+      "collisions": 106,
+      "hop_drops": 0,
+      "data_tx": 274,
+      "energy_mah": 3.2684000000972446,
+      "failovers": 0,
+      "flood_fallbacks": 0,
+      "dead_nodes": [],
+      "final_battery_pct": {
+        "BB01": 99,
+        "BB02": 99,
+        "BB03": 99,
+        "BB04": 99,
+        "BB05": 99,
+        "GATEWAY": 99
+      }
+    },
+    {
+      "seed": 42,
+      "routing": "fadcr",
+      "cycles": 20,
+      "delivery_agg": 0.3333333333333333,
+      "per_origin": {
+        "BB05": 1.0,
+        "BB02": 0.1,
+        "BB01": 0.12,
+        "BB03": 0.2,
+        "BB04": 0.75
+      },
+      "latency_avg_ms": 403.24242424242425,
+      "avg_hops": 1.6666666666666667,
+      "collisions": 79,
+      "hop_drops": 0,
+      "data_tx": 196,
+      "energy_mah": 2.6026000000747445,
+      "failovers": 28,
+      "flood_fallbacks": 25,
+      "dead_nodes": [
+        "BB04"
+      ],
+      "final_battery_pct": {
+        "BB01": 99,
+        "BB02": 99,
+        "BB03": 99,
+        "BB04": 99,
+        "BB05": 99,
+        "GATEWAY": 99
+      }
+    },
+    {
+      "seed": 99,
+      "routing": "flood",
+      "cycles": 20,
+      "delivery_agg": 0.39325842696629215,
+      "per_origin": {
+        "BB05": 1.0,
+        "BB02": 0.1,
+        "BB01": 0.15,
+        "BB03": 0.1,
+        "BB04": 0.95
+      },
+      "latency_avg_ms": 265.9428571428571,
+      "avg_hops": 1.3428571428571427,
+      "collisions": 108,
+      "hop_drops": 0,
+      "data_tx": 237,
+      "energy_mah": 2.740750000078151,
+      "failovers": 0,
+      "flood_fallbacks": 0,
+      "dead_nodes": [
+        "BB05"
+      ],
+      "final_battery_pct": {
+        "BB01": 99,
+        "BB02": 99,
+        "BB03": 99,
+        "BB04": 99,
+        "BB05": 99,
+        "GATEWAY": 99
+      }
+    },
+    {
+      "seed": 99,
+      "routing": "fadcr",
+      "cycles": 20,
+      "delivery_agg": 0.44954128440366975,
+      "per_origin": {
+        "BB05": 1.0,
+        "BB02": 0.2,
+        "BB01": 0.06896551724137931,
+        "BB03": 0.15,
+        "BB04": 1.0
+      },
+      "latency_avg_ms": 273.44897959183675,
+      "avg_hops": 1.3673469387755102,
+      "collisions": 90,
+      "hop_drops": 0,
+      "data_tx": 229,
+      "energy_mah": 3.1790000000964937,
+      "failovers": 23,
+      "flood_fallbacks": 30,
+      "dead_nodes": [],
+      "final_battery_pct": {
+        "BB01": 99,
+        "BB02": 99,
+        "BB03": 99,
+        "BB04": 99,
+        "BB05": 99,
+        "GATEWAY": 99
+      }
+    }
+  ],
+  "gateway_failure": [
+    {
+      "routing": "flood",
+      "seg_deliveries": [
+        23,
+        0,
+        39
+      ],
+      "failovers": 0,
+      "flood_fallbacks": 0,
+      "collisions": 165
+    },
+    {
+      "routing": "fadcr",
+      "seg_deliveries": [
+        23,
+        0,
+        40
+      ],
+      "failovers": 50,
+      "flood_fallbacks": 19,
+      "collisions": 125
+    }
+  ],
+  "node_failure": [
+    {
+      "seed": 7,
+      "routing": "flood",
+      "kill_node": "BB04",
+      "kill_at_cycle": 2,
+      "seg_deliveries": [
+        8,
+        22
+      ],
+      "per_origin": {
+        "BB05": 1.0,
+        "BB02": 0.2,
+        "BB01": 0.15,
+        "BB03": 0.1,
+        "BB04": 0.5
+      },
+      "failovers": 0,
+      "flood_fallbacks": 0,
+      "collisions": 95,
+      "data_tx": 220
+    },
+    {
+      "seed": 11,
+      "routing": "flood",
+      "kill_node": "BB05",
+      "kill_at_cycle": 5,
+      "seg_deliveries": [
+        19,
+        19
+      ],
+      "per_origin": {
+        "BB05": 1.0,
+        "BB02": 0.35,
+        "BB01": 0.2,
+        "BB03": 0.15,
+        "BB04": 0.95
+      },
+      "failovers": 0,
+      "flood_fallbacks": 0,
+      "collisions": 105,
+      "data_tx": 230
+    },
+    {
+      "seed": 7,
+      "routing": "fadcr",
+      "kill_node": "BB04",
+      "kill_at_cycle": 2,
+      "seg_deliveries": [
+        6,
+        23
+      ],
+      "per_origin": {
+        "BB05": 0.95,
+        "BB02": 0.3,
+        "BB01": 0.07692307692307693,
+        "BB03": 0.05,
+        "BB04": 0.5
+      },
+      "failovers": 14,
+      "flood_fallbacks": 46,
+      "collisions": 91,
+      "data_tx": 211
+    },
+    {
+      "seed": 11,
+      "routing": "fadcr",
+      "kill_node": "BB05",
+      "kill_at_cycle": 5,
+      "seg_deliveries": [
+        22,
+        14
+      ],
+      "per_origin": {
+        "BB05": 1.0,
+        "BB02": 0.18518518518518517,
+        "BB01": 0.25,
+        "BB03": 0.13333333333333333,
+        "BB04": 0.7391304347826086
+      },
+      "failovers": 36,
+      "flood_fallbacks": 30,
+      "collisions": 84,
+      "data_tx": 229
+    }
+  ],
+  "battery_depletion": [
+    {
+      "seed": 7,
+      "routing": "flood",
+      "pack_mah": 2.0,
+      "cycles": 100,
+      "delivery_agg": 0.272,
+      "dead_nodes": [],
+      "final_battery_pct": {
+        "BB01": 0,
+        "BB02": 0,
+        "BB03": 0,
+        "BB04": 0,
+        "BB05": 0,
+        "GATEWAY": 0
+      },
+      "deliveries_h1": 86,
+      "deliveries_h2": 50,
+      "deliveries_h3": 136,
+      "failovers": 0,
+      "flood_fallbacks": 0,
+      "energy_mah": 7.603099999999912
+    },
+    {
+      "seed": 7,
+      "routing": "fadcr",
+      "pack_mah": 2.0,
+      "cycles": 100,
+      "delivery_agg": 0.24214417744916822,
+      "dead_nodes": [
+        "BB03"
+      ],
+      "final_battery_pct": {
+        "BB01": 0,
+        "BB02": 0,
+        "BB03": 0,
+        "BB04": 0,
+        "BB05": 0,
+        "GATEWAY": 0
+      },
+      "deliveries_h1": 81,
+      "deliveries_h2": 50,
+      "deliveries_h3": 131,
+      "failovers": 56,
+      "flood_fallbacks": 317,
+      "energy_mah": 8.379799999999923
+    },
+    {
+      "seed": 11,
+      "routing": "flood",
+      "pack_mah": 2.0,
+      "cycles": 100,
+      "delivery_agg": 0.28,
+      "dead_nodes": [],
+      "final_battery_pct": {
+        "BB01": 0,
+        "BB02": 0,
+        "BB03": 0,
+        "BB04": 0,
+        "BB05": 0,
+        "GATEWAY": 0
+      },
+      "deliveries_h1": 90,
+      "deliveries_h2": 50,
+      "deliveries_h3": 140,
+      "failovers": 0,
+      "flood_fallbacks": 0,
+      "energy_mah": 7.555599999999913
+    },
+    {
+      "seed": 11,
+      "routing": "fadcr",
+      "pack_mah": 2.0,
+      "cycles": 100,
+      "delivery_agg": 0.25660377358490566,
+      "dead_nodes": [],
+      "final_battery_pct": {
+        "BB01": 0,
+        "BB02": 0,
+        "BB03": 0,
+        "BB04": 0,
+        "BB05": 0,
+        "GATEWAY": 0
+      },
+      "deliveries_h1": 85,
+      "deliveries_h2": 51,
+      "deliveries_h3": 136,
+      "failovers": 47,
+      "flood_fallbacks": 342,
+      "energy_mah": 8.152199999999908
+    },
+    {
+      "seed": 21,
+      "routing": "flood",
+      "pack_mah": 2.0,
+      "cycles": 100,
+      "delivery_agg": 0.27,
+      "dead_nodes": [],
+      "final_battery_pct": {
+        "BB01": 0,
+        "BB02": 0,
+        "BB03": 0,
+        "BB04": 0,
+        "BB05": 0,
+        "GATEWAY": 0
+      },
+      "deliveries_h1": 83,
+      "deliveries_h2": 52,
+      "deliveries_h3": 135,
+      "failovers": 0,
+      "flood_fallbacks": 0,
+      "energy_mah": 7.352599999999913
+    },
+    {
+      "seed": 21,
+      "routing": "fadcr",
+      "pack_mah": 2.0,
+      "cycles": 100,
+      "delivery_agg": 0.24716981132075472,
+      "dead_nodes": [],
+      "final_battery_pct": {
+        "BB01": 0,
+        "BB02": 0,
+        "BB03": 0,
+        "BB04": 0,
+        "BB05": 0,
+        "GATEWAY": 0
+      },
+      "deliveries_h1": 81,
+      "deliveries_h2": 50,
+      "deliveries_h3": 131,
+      "failovers": 40,
+      "flood_fallbacks": 340,
+      "energy_mah": 8.269599999999906
+    }
+  ],
+  "flat_loss": [
+    {
+      "seed": 7,
+      "routing": "flood",
+      "flat_loss": 0.0,
+      "delivery_agg": 0.57,
+      "latency_avg_ms": 373.859649122807,
+      "collisions": 99,
+      "data_tx": 300,
+      "failovers": 0,
+      "flood_fallbacks": 0
+    },
+    {
+      "seed": 7,
+      "routing": "fadcr",
+      "flat_loss": 0.0,
+      "delivery_agg": 0.5046728971962616,
+      "latency_avg_ms": 335.74074074074076,
+      "collisions": 97,
+      "data_tx": 236,
+      "failovers": 11,
+      "flood_fallbacks": 44
+    },
+    {
+      "seed": 7,
+      "routing": "flood",
+      "flat_loss": 0.05,
+      "delivery_agg": 0.47,
+      "latency_avg_ms": 314.06382978723406,
+      "collisions": 88,
+      "data_tx": 259,
+      "failovers": 0,
+      "flood_fallbacks": 0
+    },
+    {
+      "seed": 7,
+      "routing": "fadcr",
+      "flat_loss": 0.05,
+      "delivery_agg": 0.40707964601769914,
+      "latency_avg_ms": 277.8695652173913,
+      "collisions": 78,
+      "data_tx": 231,
+      "failovers": 14,
+      "flood_fallbacks": 45
+    },
+    {
+      "seed": 7,
+      "routing": "flood",
+      "flat_loss": 0.1,
+      "delivery_agg": 0.4823529411764706,
+      "latency_avg_ms": 209.46341463414635,
+      "collisions": 31,
+      "data_tx": 168,
+      "failovers": 0,
+      "flood_fallbacks": 0
+    },
+    {
+      "seed": 7,
+      "routing": "fadcr",
+      "flat_loss": 0.1,
+      "delivery_agg": 0.3805309734513274,
+      "latency_avg_ms": 318.7906976744186,
+      "collisions": 82,
+      "data_tx": 221,
+      "failovers": 15,
+      "flood_fallbacks": 46
+    },
+    {
+      "seed": 7,
+      "routing": "flood",
+      "flat_loss": 0.2,
+      "delivery_agg": 0.39,
+      "latency_avg_ms": 235.17948717948718,
+      "collisions": 55,
+      "data_tx": 223,
+      "failovers": 0,
+      "flood_fallbacks": 0
+    },
+    {
+      "seed": 7,
+      "routing": "fadcr",
+      "flat_loss": 0.2,
+      "delivery_agg": 0.35454545454545455,
+      "latency_avg_ms": 349.97435897435895,
+      "collisions": 69,
+      "data_tx": 216,
+      "failovers": 6,
+      "flood_fallbacks": 66
+    },
+    {
+      "seed": 7,
+      "routing": "flood",
+      "flat_loss": 0.4,
+      "delivery_agg": 0.21875,
+      "latency_avg_ms": 250.85714285714286,
+      "collisions": 32,
+      "data_tx": 180,
+      "failovers": 0,
+      "flood_fallbacks": 0
+    },
+    {
+      "seed": 7,
+      "routing": "fadcr",
+      "flat_loss": 0.4,
+      "delivery_agg": 0.23529411764705882,
+      "latency_avg_ms": 334.0357142857143,
+      "collisions": 41,
+      "data_tx": 198,
+      "failovers": 19,
+      "flood_fallbacks": 66
+    }
+  ],
+  "ring_scale": [
+    {
+      "seed": 7,
+      "routing": "flood",
+      "n_nodes": 10,
+      "delivery_agg": 0.985,
+      "latency_avg_ms": 306.28426395939084,
+      "avg_hops": 1.467005076142132,
+      "collisions": 1451,
+      "data_tx": 1588,
+      "energy_mah": 23.5204000008398,
+      "failovers": 0,
+      "flood_fallbacks": 0,
+      "dead_nodes": []
+    },
+    {
+      "seed": 7,
+      "routing": "fadcr",
+      "n_nodes": 10,
+      "delivery_agg": 0.8088888888888889,
+      "latency_avg_ms": 364.032967032967,
+      "avg_hops": 1.4285714285714286,
+      "collisions": 317,
+      "data_tx": 345,
+      "energy_mah": 7.4806000003191,
+      "failovers": 29,
+      "flood_fallbacks": 6,
+      "dead_nodes": []
+    },
+    {
+      "seed": 11,
+      "routing": "flood",
+      "n_nodes": 10,
+      "delivery_agg": 0.985,
+      "latency_avg_ms": 306.5736040609137,
+      "avg_hops": 1.4771573604060915,
+      "collisions": 1624,
+      "data_tx": 1685,
+      "energy_mah": 24.80870000087816,
+      "failovers": 0,
+      "flood_fallbacks": 0,
+      "dead_nodes": []
+    },
+    {
+      "seed": 11,
+      "routing": "fadcr",
+      "n_nodes": 10,
+      "delivery_agg": 0.8104265402843602,
+      "latency_avg_ms": 299.43859649122805,
+      "avg_hops": 1.3625730994152048,
+      "collisions": 356,
+      "data_tx": 329,
+      "energy_mah": 7.161700000304336,
+      "failovers": 11,
+      "flood_fallbacks": 7,
+      "dead_nodes": []
+    },
+    {
+      "seed": 21,
+      "routing": "flood",
+      "n_nodes": 10,
+      "delivery_agg": 0.975,
+      "latency_avg_ms": 288.2358974358974,
+      "avg_hops": 1.4205128205128206,
+      "collisions": 1520,
+      "data_tx": 1635,
+      "energy_mah": 24.048100000851264,
+      "failovers": 0,
+      "flood_fallbacks": 0,
+      "dead_nodes": []
+    },
+    {
+      "seed": 21,
+      "routing": "fadcr",
+      "n_nodes": 10,
+      "delivery_agg": 0.7792792792792793,
+      "latency_avg_ms": 320.22543352601156,
+      "avg_hops": 1.3641618497109826,
+      "collisions": 331,
+      "data_tx": 315,
+      "energy_mah": 6.874700000291341,
+      "failovers": 24,
+      "flood_fallbacks": 4,
+      "dead_nodes": []
+    },
+    {
+      "seed": 7,
+      "routing": "flood",
+      "n_nodes": 20,
+      "delivery_agg": 0.965,
+      "latency_avg_ms": 482.7461139896373,
+      "avg_hops": 1.932642487046632,
+      "collisions": 9847,
+      "data_tx": 6275,
+      "energy_mah": 94.37610000336099,
+      "failovers": 0,
+      "flood_fallbacks": 0,
+      "dead_nodes": []
+    },
+    {
+      "seed": 7,
+      "routing": "fadcr",
+      "n_nodes": 20,
+      "delivery_agg": 0.6746724890829694,
+      "latency_avg_ms": 542.1197411003236,
+      "avg_hops": 1.802588996763754,
+      "collisions": 1187,
+      "data_tx": 949,
+      "energy_mah": 20.42010000089431,
+      "failovers": 80,
+      "flood_fallbacks": 15,
+      "dead_nodes": []
+    },
+    {
+      "seed": 11,
+      "routing": "flood",
+      "n_nodes": 20,
+      "delivery_agg": 0.9725,
+      "latency_avg_ms": 500.52956298200513,
+      "avg_hops": 1.9383033419023137,
+      "collisions": 9673,
+      "data_tx": 6236,
+      "energy_mah": 94.13720000336616,
+      "failovers": 0,
+      "flood_fallbacks": 0,
+      "dead_nodes": []
+    },
+    {
+      "seed": 11,
+      "routing": "fadcr",
+      "n_nodes": 20,
+      "delivery_agg": 0.6901408450704225,
+      "latency_avg_ms": 487.8469387755102,
+      "avg_hops": 1.8299319727891157,
+      "collisions": 1140,
+      "data_tx": 913,
+      "energy_mah": 19.814900000870693,
+      "failovers": 35,
+      "flood_fallbacks": 16,
+      "dead_nodes": []
+    },
+    {
+      "seed": 21,
+      "routing": "flood",
+      "n_nodes": 20,
+      "delivery_agg": 0.96,
+      "latency_avg_ms": 490.6171875,
+      "avg_hops": 1.9427083333333333,
+      "collisions": 9596,
+      "data_tx": 6095,
+      "energy_mah": 91.92410000328528,
+      "failovers": 0,
+      "flood_fallbacks": 0,
+      "dead_nodes": []
+    },
+    {
+      "seed": 21,
+      "routing": "fadcr",
+      "n_nodes": 20,
+      "delivery_agg": 0.672566371681416,
+      "latency_avg_ms": 518.1546052631579,
+      "avg_hops": 1.7828947368421053,
+      "collisions": 1203,
+      "data_tx": 995,
+      "energy_mah": 21.098500000918648,
+      "failovers": 72,
+      "flood_fallbacks": 20,
+      "dead_nodes": []
+    },
+    {
+      "seed": 7,
+      "routing": "flood",
+      "n_nodes": 50,
+      "delivery_agg": 0.929,
+      "latency_avg_ms": 961.2400430570506,
+      "avg_hops": 3.101184068891281,
+      "collisions": 58450,
+      "data_tx": 26290,
+      "energy_mah": 399.67940001428724,
+      "failovers": 0,
+      "flood_fallbacks": 0,
+      "dead_nodes": []
+    },
+    {
+      "seed": 7,
+      "routing": "fadcr",
+      "n_nodes": 50,
+      "delivery_agg": 0.49699054170249357,
+      "latency_avg_ms": 940.780276816609,
+      "avg_hops": 2.7214532871972317,
+      "collisions": 5427,
+      "data_tx": 3545,
+      "energy_mah": 74.11730000326133,
+      "failovers": 280,
+      "flood_fallbacks": 47,
+      "dead_nodes": []
+    },
+    {
+      "seed": 11,
+      "routing": "flood",
+      "n_nodes": 50,
+      "delivery_agg": 0.943,
+      "latency_avg_ms": 953.8165429480382,
+      "avg_hops": 3.1081654294803815,
+      "collisions": 58630,
+      "data_tx": 26208,
+      "energy_mah": 397.2904000141589,
+      "failovers": 0,
+      "flood_fallbacks": 0,
+      "dead_nodes": []
+    },
+    {
+      "seed": 11,
+      "routing": "fadcr",
+      "n_nodes": 50,
+      "delivery_agg": 0.5132275132275133,
+      "latency_avg_ms": 928.5429553264605,
+      "avg_hops": 2.7147766323024056,
+      "collisions": 5762,
+      "data_tx": 3656,
+      "energy_mah": 75.72010000331647,
+      "failovers": 202,
+      "flood_fallbacks": 54,
+      "dead_nodes": []
+    },
+    {
+      "seed": 21,
+      "routing": "flood",
+      "n_nodes": 50,
+      "delivery_agg": 0.946,
+      "latency_avg_ms": 1001.2758985200845,
+      "avg_hops": 3.2029598308668077,
+      "collisions": 58372,
+      "data_tx": 26113,
+      "energy_mah": 396.133100014129,
+      "failovers": 0,
+      "flood_fallbacks": 0,
+      "dead_nodes": []
+    },
+    {
+      "seed": 21,
+      "routing": "fadcr",
+      "n_nodes": 50,
+      "delivery_agg": 0.5060869565217392,
+      "latency_avg_ms": 973.0756013745704,
+      "avg_hops": 2.752577319587629,
+      "collisions": 6054,
+      "data_tx": 3961,
+      "energy_mah": 81.33980000355405,
+      "failovers": 272,
+      "flood_fallbacks": 60,
+      "dead_nodes": []
+    }
+  ],
+  "drift": [
+    {
+      "seed": 7,
+      "routing": "flood",
+      "flood_fraction": 1.0,
+      "delivery_agg": 0.2686935086277732,
+      "per_origin": {
+        "BB05": 0.9861111111111112,
+        "BB02": 0.03125,
+        "BB01": 0.05555555555555555,
+        "BB03": 0.020833333333333332,
+        "BB04": 0.18461538461538463
+      },
+      "latency_avg_ms": 155.0428134556575,
+      "collisions": 245,
+      "data_tx": 1749,
+      "energy_mah": 17.114750000438107,
+      "failovers": 0,
+      "flood_fallbacks": 0,
+      "dead_nodes": [
+        "BB04"
+      ],
+      "final_battery_pct": {
+        "BB01": 99,
+        "BB02": 99,
+        "BB03": 99,
+        "BB04": 99,
+        "BB05": 99,
+        "GATEWAY": 99
+      }
+    },
+    {
+      "seed": 7,
+      "routing": "fadcr",
+      "flood_fraction": 1.0,
+      "delivery_agg": 0.23597122302158274,
+      "per_origin": {
+        "BB05": 0.9761904761904762,
+        "BB02": 0.03278688524590164,
+        "BB01": 0.046153846153846156,
+        "BB03": 0.03,
+        "BB04": 0.0410958904109589
+      },
+      "latency_avg_ms": 179.52134146341464,
+      "collisions": 245,
+      "data_tx": 1784,
+      "energy_mah": 19.383100000444756,
+      "failovers": 65,
+      "flood_fallbacks": 962,
+      "dead_nodes": [
+        "BB01",
+        "BB02"
+      ],
+      "final_battery_pct": {
+        "BB01": 99,
+        "BB02": 99,
+        "BB03": 99,
+        "BB04": 99,
+        "BB05": 99,
+        "GATEWAY": 99
+      }
+    }
+  ],
+  "stress_density": [
+    {
+      "seed": 7,
+      "routing": "flood",
+      "n_nodes": 25,
+      "delivery_agg": 0.96,
+      "latency_avg_ms": 610.3,
+      "avg_hops": 2.2416666666666667,
+      "collisions": 16604,
+      "data_tx": 9110,
+      "energy_mah": 136.94280000486106,
+      "failovers": 0,
+      "flood_fallbacks": 0,
+      "dead_nodes": []
+    },
+    {
+      "seed": 7,
+      "routing": "fadcr",
+      "n_nodes": 25,
+      "delivery_agg": 0.6448763250883393,
+      "latency_avg_ms": 635.0438356164384,
+      "avg_hops": 2.0356164383561643,
+      "collisions": 1746,
+      "data_tx": 1312,
+      "energy_mah": 28.287800001249707,
+      "failovers": 87,
+      "flood_fallbacks": 20,
+      "dead_nodes": []
+    },
+    {
+      "seed": 11,
+      "routing": "flood",
+      "n_nodes": 25,
+      "delivery_agg": 0.956,
+      "latency_avg_ms": 598.7280334728033,
+      "avg_hops": 2.192468619246862,
+      "collisions": 16526,
+      "data_tx": 9142,
+      "energy_mah": 137.71160000489908,
+      "failovers": 0,
+      "flood_fallbacks": 0,
+      "dead_nodes": []
+    },
+    {
+      "seed": 11,
+      "routing": "fadcr",
+      "n_nodes": 25,
+      "delivery_agg": 0.6470588235294118,
+      "latency_avg_ms": 625.9228650137741,
+      "avg_hops": 2.0303030303030303,
+      "collisions": 1907,
+      "data_tx": 1406,
+      "energy_mah": 29.483200001282967,
+      "failovers": 80,
+      "flood_fallbacks": 25,
+      "dead_nodes": []
+    },
+    {
+      "seed": 7,
+      "routing": "flood",
+      "n_nodes": 50,
+      "delivery_agg": 0.929,
+      "latency_avg_ms": 961.2400430570506,
+      "avg_hops": 3.101184068891281,
+      "collisions": 58450,
+      "data_tx": 26290,
+      "energy_mah": 399.67940001428724,
+      "failovers": 0,
+      "flood_fallbacks": 0,
+      "dead_nodes": []
+    },
+    {
+      "seed": 7,
+      "routing": "fadcr",
+      "n_nodes": 50,
+      "delivery_agg": 0.49699054170249357,
+      "latency_avg_ms": 940.780276816609,
+      "avg_hops": 2.7214532871972317,
+      "collisions": 5427,
+      "data_tx": 3545,
+      "energy_mah": 74.11730000326133,
+      "failovers": 280,
+      "flood_fallbacks": 47,
+      "dead_nodes": []
+    },
+    {
+      "seed": 11,
+      "routing": "flood",
+      "n_nodes": 50,
+      "delivery_agg": 0.943,
+      "latency_avg_ms": 953.8165429480382,
+      "avg_hops": 3.1081654294803815,
+      "collisions": 58630,
+      "data_tx": 26208,
+      "energy_mah": 397.2904000141589,
+      "failovers": 0,
+      "flood_fallbacks": 0,
+      "dead_nodes": []
+    },
+    {
+      "seed": 11,
+      "routing": "fadcr",
+      "n_nodes": 50,
+      "delivery_agg": 0.5132275132275133,
+      "latency_avg_ms": 928.5429553264605,
+      "avg_hops": 2.7147766323024056,
+      "collisions": 5762,
+      "data_tx": 3656,
+      "energy_mah": 75.72010000331647,
+      "failovers": 202,
+      "flood_fallbacks": 54,
+      "dead_nodes": []
+    },
+    {
+      "seed": 7,
+      "routing": "flood",
+      "n_nodes": 100,
+      "delivery_agg": 0.784,
+      "latency_avg_ms": 1309.8807397959183,
+      "avg_hops": 3.9744897959183674,
+      "collisions": 156880,
+      "data_tx": 64351,
+      "energy_mah": 975.8633000347181,
+      "failovers": 0,
+      "flood_fallbacks": 0,
+      "dead_nodes": []
+    },
+    {
+      "seed": 7,
+      "routing": "fadcr",
+      "n_nodes": 100,
+      "delivery_agg": 0.37714776632302405,
+      "latency_avg_ms": 1303.1560364464692,
+      "avg_hops": 3.4612756264236904,
+      "collisions": 14647,
+      "data_tx": 8985,
+      "energy_mah": 183.7520000080458,
+      "failovers": 676,
+      "flood_fallbacks": 98,
+      "dead_nodes": []
+    },
+    {
+      "seed": 11,
+      "routing": "flood",
+      "n_nodes": 100,
+      "delivery_agg": 0.8025,
+      "latency_avg_ms": 1291.4380062305295,
+      "avg_hops": 3.9470404984423677,
+      "collisions": 157468,
+      "data_tx": 64730,
+      "energy_mah": 983.0058000350236,
+      "failovers": 0,
+      "flood_fallbacks": 0,
+      "dead_nodes": []
+    },
+    {
+      "seed": 11,
+      "routing": "fadcr",
+      "n_nodes": 100,
+      "delivery_agg": 0.33080808080808083,
+      "latency_avg_ms": 1322.8320610687024,
+      "avg_hops": 3.482188295165394,
+      "collisions": 14658,
+      "data_tx": 9034,
+      "energy_mah": 184.84690000809678,
+      "failovers": 857,
+      "flood_fallbacks": 97,
+      "dead_nodes": []
+    }
+  ],
+  "stress_loss": [
+    {
+      "seed": 7,
+      "routing": "flood",
+      "flat_loss": 0.5,
+      "delivery_agg": 0.23,
+      "latency_avg_ms": 218.2173913043478,
+      "collisions": 19,
+      "data_tx": 167,
+      "failovers": 0,
+      "flood_fallbacks": 0
+    },
+    {
+      "seed": 7,
+      "routing": "fadcr",
+      "flat_loss": 0.5,
+      "delivery_agg": 0.20168067226890757,
+      "latency_avg_ms": 431.8333333333333,
+      "collisions": 30,
+      "data_tx": 197,
+      "failovers": 0,
+      "flood_fallbacks": 92
+    },
+    {
+      "seed": 7,
+      "routing": "flood",
+      "flat_loss": 0.6,
+      "delivery_agg": 0.15,
+      "latency_avg_ms": 138.33333333333334,
+      "collisions": 26,
+      "data_tx": 154,
+      "failovers": 0,
+      "flood_fallbacks": 0
+    },
+    {
+      "seed": 7,
+      "routing": "fadcr",
+      "flat_loss": 0.6,
+      "delivery_agg": 0.15833333333333333,
+      "latency_avg_ms": 238.21052631578948,
+      "collisions": 29,
+      "data_tx": 181,
+      "failovers": 4,
+      "flood_fallbacks": 87
+    },
+    {
+      "seed": 7,
+      "routing": "flood",
+      "flat_loss": 0.7,
+      "delivery_agg": 0.13,
+      "latency_avg_ms": 223.69230769230768,
+      "collisions": 9,
+      "data_tx": 140,
+      "failovers": 0,
+      "flood_fallbacks": 0
+    },
+    {
+      "seed": 7,
+      "routing": "fadcr",
+      "flat_loss": 0.7,
+      "delivery_agg": 0.11403508771929824,
+      "latency_avg_ms": 293.9230769230769,
+      "collisions": 14,
+      "data_tx": 151,
+      "failovers": 0,
+      "flood_fallbacks": 96
+    },
+    {
+      "seed": 7,
+      "routing": "flood",
+      "flat_loss": 0.8,
+      "delivery_agg": 0.07,
+      "latency_avg_ms": 180.0,
+      "collisions": 7,
+      "data_tx": 133,
+      "failovers": 0,
+      "flood_fallbacks": 0
+    },
+    {
+      "seed": 7,
+      "routing": "fadcr",
+      "flat_loss": 0.8,
+      "delivery_agg": 0.07476635514018691,
+      "latency_avg_ms": 204.375,
+      "collisions": 6,
+      "data_tx": 126,
+      "failovers": 0,
+      "flood_fallbacks": 99
+    }
+  ],
+  "cascade": {
+    "flood": {
+      "seg_deliveries": [
+        13,
+        6,
+        0,
+        0,
+        0,
+        0
+      ],
+      "per_origin": {
+        "BB01": 0.1,
+        "BB02": 0.1875,
+        "BB03": 0.3333333333333333,
+        "BB04": 0.75,
+        "BB05": 1.0
+      },
+      "delivery_agg": 0.31666666666666665
+    },
+    "fadcr": {
+      "seg_deliveries": [
+        16,
+        6,
+        0,
+        0,
+        0,
+        0
+      ],
+      "per_origin": {
+        "BB01": 0.25,
+        "BB02": 0.125,
+        "BB03": 0.3333333333333333,
+        "BB04": 0.875,
+        "BB05": 1.0
+      },
+      "delivery_agg": 0.36666666666666664
+    }
+  },
+  "stress_battery": [
+    {
+      "seed": 7,
+      "routing": "flood",
+      "pack_mah": 1.5,
+      "cycles": 150,
+      "delivery_agg": 0.3125,
+      "dead_nodes": [
+        "BB01",
+        "BB02",
+        "BB03"
+      ],
+      "final_battery_pct": {
+        "BB01": 0,
+        "BB02": 0,
+        "BB03": 0,
+        "BB04": 0,
+        "BB05": 0,
+        "GATEWAY": 0
+      },
+      "deliveries_h1": 111,
+      "deliveries_h2": 74,
+      "deliveries_h3": 185,
+      "failovers": 0,
+      "flood_fallbacks": 0,
+      "energy_mah": 8.024799999999969
+    },
+    {
+      "seed": 7,
+      "routing": "fadcr",
+      "pack_mah": 1.5,
+      "cycles": 150,
+      "delivery_agg": 0.24440619621342513,
+      "dead_nodes": [
+        "BB01",
+        "BB02",
+        "BB05"
+      ],
+      "final_battery_pct": {
+        "BB01": 0,
+        "BB02": 0,
+        "BB03": 0,
+        "BB04": 0,
+        "BB05": 0,
+        "GATEWAY": 0
+      },
+      "deliveries_h1": 106,
+      "deliveries_h2": 36,
+      "deliveries_h3": 142,
+      "failovers": 47,
+      "flood_fallbacks": 364,
+      "energy_mah": 8.424999999999983
+    },
+    {
+      "seed": 11,
+      "routing": "flood",
+      "pack_mah": 1.5,
+      "cycles": 150,
+      "delivery_agg": 0.3100511073253833,
+      "dead_nodes": [
+        "BB01",
+        "BB02",
+        "BB03",
+        "BB05"
+      ],
+      "final_battery_pct": {
+        "BB01": 0,
+        "BB02": 0,
+        "BB03": 0,
+        "BB04": 0,
+        "BB05": 0,
+        "GATEWAY": 0
+      },
+      "deliveries_h1": 115,
+      "deliveries_h2": 67,
+      "deliveries_h3": 182,
+      "failovers": 0,
+      "flood_fallbacks": 0,
+      "energy_mah": 8.026499999999977
+    },
+    {
+      "seed": 11,
+      "routing": "fadcr",
+      "pack_mah": 1.5,
+      "cycles": 150,
+      "delivery_agg": 0.2568027210884354,
+      "dead_nodes": [
+        "BB02",
+        "BB05"
+      ],
+      "final_battery_pct": {
+        "BB01": 0,
+        "BB02": 0,
+        "BB03": 0,
+        "BB04": 0,
+        "BB05": 0,
+        "GATEWAY": 0
+      },
+      "deliveries_h1": 111,
+      "deliveries_h2": 40,
+      "deliveries_h3": 151,
+      "failovers": 47,
+      "flood_fallbacks": 386,
+      "energy_mah": 8.398699999999984
+    },
+    {
+      "seed": 21,
+      "routing": "flood",
+      "pack_mah": 1.5,
+      "cycles": 150,
+      "delivery_agg": 0.3076923076923077,
+      "dead_nodes": [
+        "BB01",
+        "BB02",
+        "BB03"
+      ],
+      "final_battery_pct": {
+        "BB01": 0,
+        "BB02": 0,
+        "BB03": 0,
+        "BB04": 0,
+        "BB05": 0,
+        "GATEWAY": 0
+      },
+      "deliveries_h1": 110,
+      "deliveries_h2": 74,
+      "deliveries_h3": 184,
+      "failovers": 0,
+      "flood_fallbacks": 0,
+      "energy_mah": 7.9196999999999695
+    },
+    {
+      "seed": 21,
+      "routing": "fadcr",
+      "pack_mah": 1.5,
+      "cycles": 150,
+      "delivery_agg": 0.2482758620689655,
+      "dead_nodes": [
+        "BB01",
+        "BB02",
+        "BB03",
+        "BB05"
+      ],
+      "final_battery_pct": {
+        "BB01": 0,
+        "BB02": 0,
+        "BB03": 0,
+        "BB04": 0,
+        "BB05": 0,
+        "GATEWAY": 0
+      },
+      "deliveries_h1": 106,
+      "deliveries_h2": 38,
+      "deliveries_h3": 144,
+      "failovers": 40,
+      "flood_fallbacks": 377,
+      "energy_mah": 8.430599999999984
+    }
+  ],
+  "gateway_permanent": [
+    {
+      "routing": "flood",
+      "seg_deliveries": [
+        17,
+        0
+      ],
+      "failovers": 0,
+      "flood_fallbacks": 0
+    },
+    {
+      "routing": "fadcr",
+      "seg_deliveries": [
+        19,
+        0
+      ],
+      "failovers": 44,
+      "flood_fallbacks": 43
+    }
+  ],
+  "traffic_10x": {
+    "6node": {
+      "flood": {
+        "delivery_agg": 0.79,
+        "collisions_per_cycle": 9.75,
+        "latency_avg_ms": 760.1645569620254,
+        "data_tx": 416,
+        "failovers": 0,
+        "flood_fallbacks": 0
+      },
+      "fadcr": {
+        "delivery_agg": 0.6534653465346535,
+        "collisions_per_cycle": 7.6,
+        "latency_avg_ms": 712.9848484848485,
+        "data_tx": 345,
+        "failovers": 0,
+        "flood_fallbacks": 81
+      }
+    },
+    "25node": {
+      "flood": {
+        "delivery_agg": 0.96,
+        "collisions_per_cycle": 830.2,
+        "latency_avg_ms": 610.3,
+        "data_tx": 9110,
+        "failovers": 0,
+        "flood_fallbacks": 0
+      },
+      "fadcr": {
+        "delivery_agg": 0.6277227722772277,
+        "collisions_per_cycle": 75.35,
+        "latency_avg_ms": 663.2523659305994,
+        "data_tx": 1328,
+        "failovers": 14,
+        "flood_fallbacks": 21
+      }
+    }
+  }
+}

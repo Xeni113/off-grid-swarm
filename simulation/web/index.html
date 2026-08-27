@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Off-Grid Swarm — Digital Twin</title>
+<style>
+  :root{
+    --bg:#0c1320; --panel:#131e2c; --panel2:#182539; --line:#22334a;
+    --txt:#c8d6e5; --dim:#7d93ab; --cyan:#35c2f5; --amber:#f5a623;
+    --green:#2ecc71; --red:#e74c3c; --magenta:#c56cf0; --orange:#ff8c42;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{background:var(--bg); color:var(--txt); font:13px/1.45 "Segoe UI",system-ui,sans-serif; overflow:hidden;}
+  header{display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; padding:8px 12px;
+    background:linear-gradient(180deg,#152136,#101a29); border-bottom:1px solid var(--line);}
+  .brand{font-weight:700; letter-spacing:.4px; color:#e8f4ff; white-space:nowrap;}
+  .brand .sub{display:block; font-size:10px; font-weight:400; color:var(--dim); letter-spacing:.2px;}
+  .clock{font-variant-numeric:tabular-nums; background:#0a111c; border:1px solid var(--line);
+    padding:4px 10px; border-radius:6px; font-size:12px; white-space:nowrap;}
+  .clock b{color:var(--cyan);}
+  .ctl{display:flex; flex-wrap:wrap; gap:8px; align-items:center;}
+  .ctl label{display:flex; align-items:center; gap:4px; font-size:11.5px; color:var(--dim); white-space:nowrap; cursor:pointer;}
+  .ctl input[type=checkbox]{accent-color:var(--cyan);}
+  .ctl select,.btn{background:#0d1624; color:var(--txt); border:1px solid var(--line); border-radius:6px;
+    padding:4px 8px; font-size:11.5px; cursor:pointer;}
+  .ctl select:hover,.btn:hover{border-color:#3b5a7d;}
+  .btn.on{background:#12324a; border-color:var(--cyan); color:#bfeaff;}
+  .btn.danger{border-color:#7a2f2f;}
+  .btn.danger.on{background:#3a1420; border-color:var(--red); color:#ffc9c9;}
+  .btn:disabled{opacity:.4; cursor:not-allowed;}
+  .sep{width:1px; height:22px; background:var(--line);}
+  main{display:flex; height:calc(100% - 118px);}
+  #mapWrap{flex:1; position:relative; min-width:0;}
+  #map{position:absolute; inset:0; width:100%; height:100%; display:block;}
+  #hoverTip{position:absolute; pointer-events:none; background:#0a111ccc; border:1px solid var(--line);
+    border-radius:6px; padding:6px 9px; font-size:11px; display:none; z-index:5; max-width:230px;}
+  aside{width:372px; min-width:372px; border-left:1px solid var(--line); background:var(--panel);
+    display:flex; flex-direction:column;}
+  .tabs{display:flex; border-bottom:1px solid var(--line);}
+  .tabs button{flex:1; background:none; border:none; color:var(--dim); padding:8px 0; font-size:11.5px;
+    cursor:pointer; border-bottom:2px solid transparent; letter-spacing:.3px;}
+  .tabs button.on{color:#e8f4ff; border-bottom-color:var(--cyan); background:#101b2b;}
+  .tabbody{flex:1; overflow:auto; padding:10px;}
+  .cards{display:grid; grid-template-columns:1fr 1fr; gap:7px;}
+  .card{background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:7px 9px;}
+  .card .k{font-size:10px; color:var(--dim); text-transform:uppercase; letter-spacing:.6px;}
+  .card .v{font-size:17px; font-weight:700; font-variant-numeric:tabular-nums; margin-top:2px;}
+  .card .v small{font-size:11px; color:var(--dim); font-weight:400;}
+  .card.wide{grid-column:1/-1;}
+  .card canvas{width:100%; height:64px; margin-top:4px;}
+  h4{font-size:10.5px; color:var(--dim); text-transform:uppercase; letter-spacing:.7px; margin:12px 0 6px; border-bottom:1px dashed var(--line); padding-bottom:3px;}
+  table{width:100%; border-collapse:collapse; font-size:11px;}
+  th,td{padding:3px 6px; text-align:left; border-bottom:1px solid #1a2940; white-space:nowrap;}
+  th{color:var(--dim); font-weight:600; font-size:10px; text-transform:uppercase; letter-spacing:.4px;}
+  td.num,th.num{text-align:right; font-variant-numeric:tabular-nums;}
+  tr.sel{background:#12324a;}
+  tr.dead td{opacity:.45;}
+  .rowbtns button{font-size:10px; padding:1px 5px; margin-right:2px;}
+  #nodeRows tr{cursor:pointer;}
+  .kv{display:grid; grid-template-columns:110px 1fr; gap:3px 8px; font-size:11.5px;}
+  .kv .k{color:var(--dim);}
+  .kv .v{font-variant-numeric:tabular-nums; overflow:hidden; text-overflow:ellipsis;}
+  .kv.small{grid-template-columns:84px 1fr;}
+  .insp-sec{background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:8px; margin-bottom:8px;}
+  .insp-sec h5{font-size:10px; color:var(--cyan); text-transform:uppercase; letter-spacing:.6px; margin-bottom:6px;}
+  #logList{font-size:11px; font-family:Consolas,Menlo,monospace;}
+  .logline{padding:2px 4px; border-bottom:1px solid #16233a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .logline .t{color:#5b718a; margin-right:6px;}
+  .logline.ok{color:#a5e8c0;} .logline.warn{color:#ffd9a0;} .logline.fail{color:#ffb0a0;}
+  .logline.route{color:#b5d9ff;} .logline.adapt{color:#d9b8ff;} .logline.flood{color:#9fd8ff;}
+  .logline.gw{color:#ffe3a8;}
+  footer{height:26px; display:flex; align-items:center; gap:14px; padding:0 12px; font-size:10.5px;
+    color:var(--dim); border-top:1px solid var(--line); background:#0f1a2a; white-space:nowrap; overflow:hidden;}
+  footer .lg{display:flex; align-items:center; gap:4px;}
+  .dot{display:inline-block; width:8px; height:8px; border-radius:50%;}
+  #speedVal{min-width:44px; text-align:center; font-variant-numeric:tabular-nums;}
+  input[type=range]{accent-color:var(--cyan); width:110px;}
+  @media (max-width:1000px){ main{flex-direction:column;} aside{width:100%; min-width:0; height:45%; border-left:none; border-top:1px solid var(--line);} }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">🌊 OFF-GRID SWARM · DIGITAL TWIN
+    <span class="sub">web twin of simulation/mesh_simulator.py · FADCR routing · adaptive LoRa · mesh security metadata</span>
+  </div>
+  <div class="clock">SIM <b id="simClock">0d 00:00</b> · <span id="fpsVal" style="color:var(--dim)"></span></div>
+  <div class="ctl">
+    <button id="btnPlay" class="btn on" title="Space">⏸ Pause</button>
+    <button id="btnReset" class="btn">↺ Reset</button>
+    <span class="sep"></span>
+    <label>speed <input type="range" id="speedRange" min="-140" max="0" step="10" value="-20"><span id="speedVal"></span></label>
+    <span class="sep"></span>
+    <label>routing
+      <select id="selRouting"><option value="fadcr">FADCR</option><option value="flood">FLOOD</option></select>
+    </label>
+    <label><input type="checkbox" id="chkAdapt" checked> adapt link</label>
+    <label title="SF application is gated OFF by firmware: the SX1262 listens on a single SF, so uncoordinated SF changes deafen the mesh. Enabling it here demonstrates the coordination hazard."><input type="checkbox" id="chkSf"> adapt SF</label>
+    <label><input type="checkbox" id="chkSec" checked> security</label>
+  </div>
+  <div class="ctl">
+    <span id="scnLabel" style="font-size:11px; color:var(--dim)"></span>
+  </div>
+</header>
+<main>
+  <div id="mapWrap">
+    <canvas id="map"></canvas>
+    <div id="hoverTip"></div>
+  </div>
+  <aside>
+    <div class="tabs">
+      <button data-tab="net" class="on">Network</button>
+      <button data-tab="nodes">Nodes</button>
+      <button data-tab="insp">Inspector</button>
+      <button data-tab="log">Log</button>
+    </div>
+
+    <div class="tabbody" id="tab-net">
+      <div class="cards">
+        <div class="card"><div class="k">Active / Dead</div><div class="v"><span id="stActive">0</span> <small>/ <span id="stDead">0</span></small></div></div>
+        <div class="card"><div class="k">Delivered → GW</div><div class="v"><span id="stDeliv">0</span></div></div>
+        <div class="card"><div class="k">Delivery %</div><div class="v"><span id="stRatio">0</span><small>%</small></div></div>
+        <div class="card"><div class="k">Avg hops</div><div class="v"><span id="stHops">—</span></div></div>
+        <div class="card"><div class="k">Avg route cost</div><div class="v"><span id="stCost">—</span></div></div>
+        <div class="card"><div class="k">Battery min/avg</div><div class="v"><span id="stBat">—</span></div></div>
+        <div class="card"><div class="k">Airtime (model)</div><div class="v"><span id="stAir">0</span><small>s</small></div></div>
+        <div class="card"><div class="k">Adapt changes</div><div class="v"><span id="stAdapt">0</span></div></div>
+        <div class="card"><div class="k">Collisions</div><div class="v"><span id="stColl">0</span></div></div>
+        <div class="card"><div class="k">Channel loss</div><div class="v"><span id="stCloss">0</span></div></div>
+        <div class="card"><div class="k">Failover / flood</div><div class="v"><span id="stFail">0</span> <small>/ <span id="stFlood">0</span></small></div></div>
+        <div class="card"><div class="k">SF hist 7/9/12</div><div class="v"><span id="stSf">—</span></div></div>
+        <div class="card wide"><div class="k">Battery distribution</div><canvas id="battHist" width="660" height="128"></canvas></div>
+        <div class="card wide"><div class="k">Gateway</div><div id="stGw" style="font-size:11px; margin-top:3px; color:var(--dim)">—</div></div>
+      </div>
+    </div>
+
+    <div class="tabbody" id="tab-nodes" style="display:none">
+      <table><thead><tr>
+        <th>node</th><th>role</th><th>state</th><th class="num">bat%</th><th class="num">water</th>
+        <th class="num">SF</th><th class="num">dBm</th><th>next hop</th><th>faults</th><th></th>
+      </tr></thead><tbody id="nodeRows"></tbody></table>
+    </div>
+
+    <div class="tabbody" id="tab-insp" style="display:none">
+      <div id="inspBody"><div style="color:var(--dim); padding:20px; text-align:center">Click a node on the map to inspect.</div></div>
+    </div>
+
+    <div class="tabbody" id="tab-log" style="display:none"><div id="logList"></div></div>
+  </aside>
+</main>
+<footer>
+  <span class="lg"><span class="dot" style="background:#4fc3f7"></span> buoy</span>
+  <span class="lg"><span class="dot" style="background:#7d93ab"></span> anchor</span>
+  <span class="lg"><span class="dot" style="background:#f5a623"></span> gateway</span>
+  <span class="lg"><span class="dot" style="background:#2ecc71"></span> data pkt</span>
+  <span class="lg"><span class="dot" style="background:#f5a623"></span> ADV</span>
+  <span class="lg"><span class="dot" style="background:#e74c3c"></span> alarm</span>
+  <span class="lg"><span class="dot" style="background:#c56cf0"></span> retry</span>
+  <span style="margin-left:auto">RF model: SX1262 sensitivities · log-distance path loss · collision/interference — twin channel, labeled as such</span>
+</footer>
+
+<script>
+"use strict";
+/* ============================================================================
+   OFF-GRID SWARM — BROWSER DIGITAL TWIN
+   ----------------------------------------------------------------------------
+   Faithful JS ports of repository logic (reused, not re-invented):
+     - FADCR routing        : simulation/fadcr.py            (LinkQuality EWMA,
+                              ETX, degradation prediction, route cache, failover)
+     - Link adaptation      : simulation/link_adaptation.py  (SAVE/MID/BOOST,
+                              hysteresis, anti-oscillation, Semtech airtime)
+     - Sim engine           : simulation/mesh_simulator.py   (event queue,
+                              TX/RX/ADV handlers, energy model, drift, metrics)
+     - Packet/telemetry     : firmware/src/packet_manager.h  (MeshPacket fields,
+                              TelemetryData fields, FAULT_* flags)
+     - Security metadata    : firmware/src/mesh_security.cpp (FNV-1a-32 nonce,
+                              AAD, replay window, counters — display only)
+   Repository constants used verbatim: LORA_RANGE_M=800, MAX_HOPS=5, adv period
+   600000 ms, MIN/MAX_BACKOFF, REPORT_INTERVAL_MS=300000, battery 6400 mAh,
+   TX/RX/sleep costs, EWMA_ALPHA=0.2, ETX_DEGRADED=3.0, HOP_PENALTY=0.5,
+   ROUTE_VALIDITY_S=1800, radio defaults (865.5 MHz, SF9, +20 dBm, netId
+   0x4F475352), water alarm threshold 200 mm.
+   NEW for this twin (mission Phase 3): an RF-responsive channel model — RSSI
+   from log-distance path loss, SNR against the SX1262 sensitivity table, and
+   packet loss from the SNR margin, so adaptive power/SF actually change
+   delivery here (the Python twin's channel is deliberately distance-only).
+   All new model constants are grouped under "TWIN RF MODEL" and labeled.
+============================================================================ */
+
+/* ---------------- seeded RNG (deterministic twin runs) ---------------- */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function gauss(rng){let u=0,v=0;while(u===0)u=rng();while(v===0)v=rng();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+
+/* ---------------- ported constants (mesh_simulator.py, fadcr.py, config) ---------------- */
+const LORA_RANGE_M=800, LORA_TX_TIME_MS=120, MIN_BACKOFF_MS=100, MAX_BACKOFF_MS=500, MAX_HOPS=5;
+const ROUTE_ADV_PERIOD_MS=600000, ROUTE_ADV_MAX_HOPS=8, FLOOD_TAG="FLOOD";
+const REPORT_INTERVAL_MS=300000;
+const NODE_BATTERY_MAH=6400.0, TX_COST_MAH=0.0067, RX_COST_MAH=0.0028, SLEEP_COST_MAH_PER_MIN=0.00025;
+const NODE_FAIL_P_CYCLE=0.002;
+const WATER_ALARM_THRESHOLD_MM=200;
+const NET_ID=0x4F475352; // "OFSR" dev default (config_manager.cpp)
+const ROLE={BUOY:"BUOY",ANCHOR:"ANCHOR",GATEWAY:"GATEWAY"};
+const FAULT={SENSOR:1,IMU:2,RADIO:4,LOW_BATTERY:8,TAMPER:16,GEOFENCE:32,PROBE:64,BARO:128};
+
+/* ---------------- FADCR port (simulation/fadcr.py) ---------------- */
+const EWMA_ALPHA=0.2, EWMA_HISTORY=8, ETX_MAX=50.0, ETX_DEGRADED=3.0, HOP_PENALTY=0.5,
+      ROUTE_VALIDITY_S=1800, ROUTE_CACHE_MAX=16, SAMPLE_INTERVAL_S=300.0;
+class LinkQuality{
+  constructor(neighbor){this.neighbor=neighbor;this.history=[];this.p_success=1.0;}
+  observe(success){const s=success?1:0;this.p_success=(1-EWMA_ALPHA)*this.p_success+EWMA_ALPHA*s;this.history.push(this.p_success);if(this.history.length>EWMA_HISTORY)this.history.shift();}
+  etx(){const p=Math.max(this.p_success,1.0/ETX_MAX);return 1.0/p;}
+  is_degraded(){return this.etx()>=ETX_DEGRADED;}
+  predict_degradation_s(){
+    if(this.history.length<3)return null;
+    const n=this.history.length, ys=this.history.map(h=>1.0/Math.max(h,1.0/ETX_MAX));
+    const mx=(n-1)/2, my=ys.reduce((a,b)=>a+b,0)/n;
+    let num=0,den=0;
+    for(let i=0;i<n;i++){num+=(i-mx)*(ys[i]-my);den+=(i-mx)*(i-mx);}
+    if(Math.abs(den)<1e-9)return null;
+    const slope=num/den, current=ys[n-1];
+    if(current>=ETX_DEGRADED)return 0.0;
+    if(slope<=0)return null;
+    const k=(ETX_DEGRADED-current)/slope;
+    return k<0?null:k*SAMPLE_INTERVAL_S;
+  }
+}
+class Route{
+  constructor(gateway,nextHop,cost,learnedS,validityS,rssiDbm,snrDb,hopCount){
+    this.gateway=gateway;this.nextHop=nextHop;this.cost=cost;this.learnedS=learnedS;
+    this.validityS=validityS;this.rssiDbm=rssiDbm;this.snrDb=snrDb;this.hopCount=hopCount;
+  }
+  expired(nowS){return (nowS-this.learnedS)>this.validityS;}
+}
+class FadcrRouter{
+  constructor(nodeId,rng){this.node_id=nodeId;this.links={};this.routes={};this.rng=rng;}
+  link(n){if(!this.links[n])this.links[n]=new LinkQuality(n);return this.links[n];}
+  observe_link(n,ok){this.link(n).observe(ok);}
+  link_etx(n){if(!this.links[n])return ETX_MAX;return this.links[n].etx();}
+  learn_route(gateway,nextHop,linkEtx,nowS,validityS,rssiDbm,snrDb,hopCount){
+    validityS=validityS||ROUTE_VALIDITY_S;rssiDbm=rssiDbm===undefined?-120:rssiDbm;snrDb=snrDb===undefined?0:snrDb;hopCount=hopCount||1;
+    const cost=linkEtx+HOP_PENALTY*hopCount;
+    if(!this.routes[gateway])this.routes[gateway]=[];
+    const rs=this.routes[gateway];
+    for(const r of rs){if(r.nextHop===nextHop){r.cost=cost;r.learnedS=nowS;r.rssiDbm=rssiDbm;r.snrDb=snrDb;r.hopCount=hopCount;this._sort(gateway);return;}}
+    rs.push(new Route(gateway,nextHop,cost,nowS,validityS,rssiDbm,snrDb,hopCount));
+    this._sort(gateway);
+    if(rs.length>ROUTE_CACHE_MAX)rs.pop();
+  }
+  _sort(g){this.routes[g].sort((a,b)=>a.cost-b.cost||b.rssiDbm-a.rssiDbm||(a.nextHop<b.nextHop?-1:1));}
+  select_route(gateway,nowS,alive){const rs=this.routes[gateway]||[];for(const r of rs){if(r.expired(nowS))continue;if(alive.includes(r.nextHop))return r;}return null;}
+  failover(gateway,nowS,alive,currentHop){const rs=this.routes[gateway]||[];for(const r of rs){if(r.expired(nowS))continue;if(alive.includes(r.nextHop)&&r.nextHop!==currentHop)return r;}return null;}
+  expire_routes(nowS){let removed=0;for(const g of Object.keys(this.routes)){const before=this.routes[g].length;this.routes[g]=this.routes[g].filter(r=>!r.expired(nowS));removed+=before-this.routes[g].length;}return removed;}
+}
+
+/* ---------------- link adaptation port (simulation/link_adaptation.py) ---------------- */
+const ADAPT={SF_SAVE:7,SF_MID:9,SF_BOOST:12,PWR_SAVE:14,PWR_MID:20,PWR_BOOST:22,
+  RSSI_STRONG:-100,RSSI_WEAK:-125,SNR_STRONG:6,ETX_SAVE_MAX:1.5,MIN_HOLD_MS:600000,
+  MIN_CONSECUTIVE:3,MIN_SAMPLES_SAVE:4};
+const MODE_NAME=["SAVE","MID","BOOST"], MODE_SF=[7,9,12], MODE_PWR=[14,20,22];
+function modeOf(sf,power){if(sf===7&&power===14)return 0;if(sf===12&&power===22)return 2;return 1;}
+class LinkAdaptationEngine{
+  constructor(sf,power){sf=sf||9;power=power===undefined?20:power;this._sf=sf;this._power=power;this._mode=modeOf(sf,power);
+    this._lastChangeMs=0;this._changes=0;this._pending=0;this._pendingMode=null;}
+  get sf(){return this._sf;} get power(){return this._power;} get mode(){return this._mode;} get changes(){return this._changes;}
+  evaluate(m,nowMs){
+    let target;
+    if(m.rssiDb<ADAPT.RSSI_WEAK||m.etx>=ETX_DEGRADED||m.retries>0)target=2;
+    else if(m.rssiDb>=ADAPT.RSSI_STRONG||m.snrDb>=ADAPT.SNR_STRONG||(m.samples>=ADAPT.MIN_SAMPLES_SAVE&&m.etx<=ADAPT.ETX_SAVE_MAX))target=0;
+    else target=1;
+    if(target===this._mode){this._pending=0;this._pendingMode=null;return false;}
+    if(this._changes>0&&nowMs-this._lastChangeMs<ADAPT.MIN_HOLD_MS)return false;
+    if(target!==this._pendingMode){this._pendingMode=target;this._pending=1;}else this._pending++;
+    if(this._pending<ADAPT.MIN_CONSECUTIVE)return false;
+    this._mode=target;this._sf=MODE_SF[target];this._power=MODE_PWR[target];
+    this._lastChangeMs=nowMs;this._changes++;this._pending=0;this._pendingMode=null;
+    return true;
+  }
+  reset(sf,power){this._sf=sf;this._power=power;this._mode=modeOf(sf,power);this._lastChangeMs=0;this._changes=0;this._pending=0;this._pendingMode=null;}
+}
+/* Semtech AN1200.13 airtime (link_adaptation.py airtime_ms, cr=5 default = 4/5) */
+function airtimeMs(payloadBytes,sf,bwKHz,cr,preamble,crc,ih){
+  bwKHz=bwKHz||125;cr=cr||5;preamble=preamble||12;crc=crc===undefined?true:crc;ih=ih||0;
+  const de=(sf===11||sf===12)?1:0;
+  const tsym=(Math.pow(2,sf))/(bwKHz*1000.0)*1000.0;
+  const nPre=(preamble+4.25)*tsym;
+  const num=8*payloadBytes-4*sf+28+(crc?16:0)-20*ih;
+  const den=4*(sf-2*de);
+  const nPay=8+Math.max(Math.ceil(num/den),0)*(cr+4);
+  return nPre+nPay*tsym;
+}
+
+/* ---------------- security metadata port (mesh_security.cpp) ---------------- */
+function fnv1a32(str){let h=2166136261>>>0;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i)&0xff;h=Math.imul(h,16777619)>>>0;}return h>>>0;}
+function hex32(v){return (v>>>0).toString(16).padStart(8,"0");}
+function hex16(v){return (v>>>0).toString(16).padStart(4,"0");}
+function buildDataNonce(netId,origin,seq){return hex32(netId)+" "+hex32(fnv1a32(origin))+" "+hex32(seq);}
+function buildDataAad(origin,seq){const idLen=Math.min(origin.length,16);let b=[0x01,idLen];for(let i=0;i<idLen;i++)b.push(origin.charCodeAt(i)&0xff);b.push((seq>>8)&0xff,seq&0xff);return b.map(x=>x.toString(16).padStart(2,"0")).join(" ");}
+
+/* ---------------- TWIN RF MODEL (new for the web twin; labeled) ----------------
+   RSSI   = txPower - [ 40 + 35*log10(d) + shadow(σ=4 dB) ]  (cluttered river path loss)
+   SNR    = RSSI + 117 dBm noise floor (BW125, NF≈6 dB)
+   p_drop = 0.02 floor + logistic over SNR margin vs SF demod threshold
+   Obstacles crossing the line-of-sight add 12 dB.
+   Sensitivity table: SX1262 datasheet @ BW125. SF demod thresholds: approx. */
+const RF={PL_K0:40,PL_EXP:35,SHADOW_SIGMA:4,NOISE_FLOOR_DBM:-117,P_DROP_FLOOR:0.02,
+  OBSTACLE_DB:12,
+  SENS:{7:-123,8:-126,9:-129,10:-132,11:-134.5,12:-137},
+  SNR_REQ:{7:-7.5,8:-10,9:-12.5,10:-15,11:-17.5,12:-20}};
+function pathLossDb(d){return RF.PL_K0+RF.PL_EXP*Math.log10(Math.max(d,5));}
+function rssiOf(txPower,d,rng,obstacleDb){const pl=pathLossDb(d)+gauss(rng)*RF.SHADOW_SIGMA+(obstacleDb||0);return txPower-pl;}
+function snrOf(rssi){return rssi-RF.NOISE_FLOOR_DBM;}
+function rfPDrop(snr,sf){const margin=snr-RF.SNR_REQ[sf];return RF.P_DROP_FLOOR+0.98*(1/(1+Math.exp(margin/2.2)));}
+
+/* ---------------- world model ---------------- */
+const RIVER={W:2400,H:640,BASE_HALF_W:90,AMP:70,FLOW_BASE_MPS:0.5,FLOOD_DRIFT:1.6};
+const OBSTACLES=[
+  {x:700,y:300,r:34},{x:1220,y:150,r:26},{x:1560,y:420,r:30},{x:1900,y:260,r:24},
+  {x:980,y:430,r:20},{x:2050,y:480,r:28},
+];
+function centerlineY(x,world){
+  const a=world?world.amp:RIVER.AMP;
+  return RIVER.H/2 + a*Math.sin(x/260 + 0.7) + a*0.45*Math.sin(x/120 + 2.1) - 60;
+}
+function halfWidthAt(flood){return RIVER.BASE_HALF_W*(1+0.9*flood);}
+function lateralZ(x,y,world){return (y-centerlineY(x,world))/halfWidthAt(0);} // -1..1 approx
+function flowSpeed(x,y,flood){
+  const z=Math.min(1,Math.max(-1,lateralZ(x,y)));
+  const channel=1-0.55*Math.pow(Math.abs(z),1.5);
+  return RIVER.FLOW_BASE_MPS*(1+2.5*flood)*(0.35+0.65*channel);
+}
+function segmentBlocksObstacle(ax,ay,bx,by){
+  for(const o of OBSTACLES){
+    const dx=bx-ax,dy=by-ay;const L2=dx*dx+dy*dy;
+    let t=L2?((o.x-ax)*dx+(o.y-ay)*dy)/L2:0;t=Math.max(0,Math.min(1,t));
+    const px=ax+t*dx,py=ay+t*dy;
+    const d=Math.hypot(o.x-px,o.y-py);
+    if(d<o.r)return true;
+  }
+  return false;
+}
+
+/* ---------------- min-heap event queue (O(log n) push/pop; the Python sim's
+   sorted-array queue is quadratic at 100 nodes in the browser) ---------------- */
+class EventHeap{
+  constructor(){this.a=[];}
+  get length(){return this.a.length;}
+  peek(){return this.a.length?this.a[0]:null;}
+  push(e){const a=this.a;a.push(e);let i=a.length-1;
+    while(i>0){const p=(i-1)>>1;if(a[p][0]<=a[i][0])break;[a[p],a[i]]=[a[i],a[p]];i=p;}}
+  pop(){const a=this.a;if(!a.length)return null;const top=a[0],last=a.pop();
+    if(a.length){a[0]=last;let i=0;const n=a.length;
+      for(;;){const l=2*i+1,r=l+1;let m=i;
+        if(l<n&&a[l][0]<a[m][0])m=l;
+        if(r<n&&a[r][0]<a[m][0])m=r;
+        if(m===i)break;[a[m],a[i]]=[a[i],a[m]];i=m;}}
+    return top;}
+}
+
+/* ---------------- packet / telemetry (packet_manager.h shapes) ---------------- */
+class Packet{
+  constructor(origin,sender,seq,hops,water,battery,alarm,nextHop,isAdv,advCost){
+    this.origin=origin;this.sender=sender;this.seq=seq;this.hops=hops;
+    this.telemetry={water:water,battery:battery,alarm:!!alarm,temp:0,humidity:0,pressure:0,stage:0,solarMv:0,charging:false,fault:0,tilt:0};
+    this.nextHop=nextHop===undefined?null:nextHop;this.isAdv=!!isAdv;this.advCost=advCost||0;
+    this.isRetry=false;this.observedRssi=-120;this.sf=9;
+  }
+  copy(){const p=new Packet(this.origin,this.sender,this.seq,this.hops,this.telemetry.water,this.telemetry.battery,this.telemetry.alarm,this.nextHop,this.isAdv,this.advCost);
+    p.telemetry={...this.telemetry};p.isRetry=this.isRetry;p.sf=this.sf;return p;}
+}
+function packetJson(pkt,securityOn){
+  const t=pkt.telemetry;
+  const plain=JSON.stringify({node:pkt.origin,seq:pkt.seq,water:t.water,battery:t.battery,
+    temp:+t.temp.toFixed(2),humidity:t.humidity,pressure:t.pressure,stage:t.stage,
+    solar:t.solarMv,charging:t.charging,fault:t.fault});
+  if(securityOn){
+    const ctLen=Math.ceil((plain.length+16)/3)*4;
+    return JSON.stringify({node:pkt.origin,seq:pkt.seq,hops:pkt.hops,snd:pkt.sender,
+      nh:pkt.nextHop||"",rt:pkt.isRetry?1:0,ct:"A".repeat(ctLen)});
+  }
+  return JSON.stringify({node:pkt.origin,seq:pkt.seq,hops:pkt.hops,snd:pkt.sender,
+    nh:pkt.nextHop||"",rt:pkt.isRetry?1:0,water:t.water,battery:t.battery,temp:+t.temp.toFixed(2),
+    humidity:t.humidity,pressure:t.pressure,stage:t.stage,solar:t.solarMv,charging:t.charging,fault:t.fault});
+}
+
+/* ---------------- SimNode ---------------- */
+class SimNode{
+  constructor(id,x,y,role,rng){
+    this.id=id;this.x=x;this.y=y;this.role=role;
+    this.energy=NODE_BATTERY_MAH;this.alive=true;this.radioOk=true;
+    this.sensorOk=true;this.solarOk=true;this.batteryStartMult=1;
+    this.seenCache=new Set();this.isTransmitting=false;this.txEndTime=0;
+    this.reportsSent=0;this.seq=0;this.advSeq=0;
+    this.router=new FadcrRouter(id,rng);
+    this.sf=9;this.txPower=20;this.adapt=new LinkAdaptationEngine(9,20);
+    this.linkRssi={};this.linkRetries={};this.airtimeTotalMs=0;this.sfTxCount={7:0,9:0,12:0};
+    this.state="SLEEP";this.awakeUntilMs=0;this.lastSeen={};this.nextReportMs=0;
+    this.telemetry={water:0,battery:100,temp:28,humidity:60,pressure:101325,stage:0,solarMv:0,charging:false,fault:0,tilt:0,alarm:false};
+    this.security={enabled:false,netId:NET_ID,sealed:0,opened:0,authFailures:0,replayRejects:0,lastNonce:"—",lastAad:"—"};
+    this.battHist=[];this.waterOffset=(rng()-0.5)*30;this.tempOffset=(rng()-0.5)*2;
+    this.drift=(rng()-0.5)*40;this.lastRssi=-120;this.lastSnr=0;
+    this.failures=0;
+  }
+  distanceTo(o){return Math.hypot(this.x-o.x,this.y-o.y);}
+  consume(mah){if(!this.alive)return;this.energy-=mah;if(this.energy<=0){this.energy=0;this.alive=false;this.state="FAILED";}}
+  batteryPct(){return Math.max(0,Math.min(100,this.energy/NODE_BATTERY_MAH*100));}
+  applyDrift(mps,dtS,dirDeg){if(this.role!==ROLE.BUOY||!this.alive)return;
+    const rad=dirDeg*Math.PI/180;this.x+=Math.cos(rad)*mps*dtS;this.y+=Math.sin(rad)*mps*dtS;
+    this.x=Math.max(20,Math.min(RIVER.W-20,this.x));this.y=Math.max(20,Math.min(RIVER.H-20,this.y));}
+}
+
+/* ---------------- MeshSim (port of mesh_simulator.py event engine) ---------------- */
+class MeshSim{
+  constructor(opts){
+    this.seed=opts.seed||42;this.rng=mulberry32(this.seed);
+    this.routing=opts.routing||"fadcr";this.adaptiveLink=opts.adaptiveLink!==false;
+    this.adaptiveSf=!!opts.adaptiveSf;this.securityEnabled=opts.securityEnabled!==false;
+    this.nodes={};
+    for(const [id,x,y,role] of opts.layout)this.nodes[id]=new SimNode(id,x,y,role,this.rng);
+    for(const n of Object.values(this.nodes))n.security.enabled=this.securityEnabled;
+    this.eventQueue=new EventHeap();this.simMs=0;this.nowMs=0; // nowMs = popped event's own time (Python sim's current_time_ms)
+    this.gatewayReceived=[];this.collisions=0;this.hopDrops=0;this.channelLosses=0;this.sfMismatches=0;
+    this.deadNodes=[];this.failovers=0;this.floodFallbacks=0;this.advCount=0;this.dataTxCount=0;
+    this.totalAirtimeMs=0;this.sfTxCount={7:0,9:0,12:0};this.adaptationChanges=0;
+    this.gatewayIds=Object.values(this.nodes).filter(n=>n.role===ROLE.GATEWAY).map(n=>n.id);
+    this.floodSegs=[{t0:0,v0:0,t1:1e15,v1:0}]; // scenario-driven piecewise flood level
+    this.flood=0;this.solarFactor=1;
+    this.actions=[];this.packets=[];this.routeFlashes=[];this.pktSeq=0;
+    this.onLog=null;this.onDeliver=null;
+    for(const n of Object.values(this.nodes)){
+      if(n.role!==ROLE.GATEWAY&&n.alive)n.nextReportMs=this.rng()*400;
+    }
+    if(this.routing==="fadcr"){
+      // gateway originates a ROUTE_ADV at t=0 (route learning bootstraps
+      // immediately), then one per ROUTE_ADV_PERIOD_MS (mesh_simulator.py
+      // schedule_route_advs). handleTxStart reschedules the next period.
+      for(const gw of this.gatewayIds){
+        const adv=new Packet(gw,gw,0,0,0,0,false,null,true,0);
+        this.nodes[gw].advSeq=1;
+        this.addEvent(0,"TX_START",{nodeId:gw,packet:adv,isGwAdv:true});
+      }
+    }
+  }
+  log(cls,msg){if(this.onLog)this.onLog(this.simMs,cls,msg);}
+  addEvent(t,type,data){this.eventQueue.push([t,type,data]);}
+  scheduleNextGwAdv(gwId){const gw=this.nodes[gwId];if(!gw.alive||!gw.radioOk)return;
+    // next advertisement one ROUTE_ADV_PERIOD ahead — NEVER at the current
+    // timestamp (a same-time self-reschedule would spin the event loop)
+    const adv=new Packet(gwId,gwId,gw.advSeq,0,0,0,false,null,true,0);gw.advSeq++;
+    this.addEvent(this.simMs+ROUTE_ADV_PERIOD_MS, "TX_START",{nodeId:gwId,packet:adv,isGwAdv:true});}
+  floodLevelAt(t){let v=0;for(const s of this.floodSegs){if(t>=s.t0&&t<s.t1){const f=(t-s.t0)/Math.max(1,s.t1-s.t0);v=s.v0+(s.v1-s.v0)*f;}else if(t>=s.t1&&s.t1>=s.t0){v=s.v1;}}return Math.max(0,Math.min(1,v));}
+  scheduleAction(realDelayS,fn){this.actions.push({deadline:performance.now()+realDelayS*1000,fn,done:false});}
+  advance(dtMs,realNow,maxEvents){
+    this.simMs+=dtMs;
+    this.flood=this.floodLevelAt(this.simMs/1000);
+    // report scheduling (5-min cadence + jitter)
+    for(const n of Object.values(this.nodes)){
+      if(n.role===ROLE.GATEWAY||!n.alive||!n.radioOk)continue;
+      if(this.simMs>=n.nextReportMs){
+        n.state="ACTIVE";n.awakeUntilMs=this.simMs+4000;
+        if(this.rng()<NODE_FAIL_P_CYCLE){this.killNode(n.id,"random hardware failure");continue;}
+        this.makeReport(n);
+        n.nextReportMs=this.simMs+REPORT_INTERVAL_MS+this.rng()*500;
+      }
+    }
+    // drift with flood current
+    if(this.flood>0.01){
+      const dtS=dtMs/1000;
+      for(const n of Object.values(this.nodes)){
+        const sp=flowSpeed(n.x,n.y,this.flood);
+        n.applyDrift(sp*this.flood*RIVER.FLOOD_DRIFT,dtS,0);
+      }
+    }
+    // continuous energy: sleep drain + solar charge
+    const dtMin=dtMs/60000;
+    for(const n of Object.values(this.nodes)){
+      if(!n.alive)continue;
+      n.consume(SLEEP_COST_MAH_PER_MIN*dtMin);
+      if(!n.alive){this.deadNodes.push(n.id);this.log("fail","⚡ "+n.id+" battery depleted");continue;}
+      if(n.solarOk){
+        const hour=(this.simMs/3600000)%24;
+        const sun=Math.max(0,Math.sin(Math.PI*(hour-6)/12))*this.solarFactor*(1-0.4*this.flood);
+        const mA=40*sun;
+        n.energy=Math.min(NODE_BATTERY_MAH,n.energy+mA*dtMin/60);
+      }
+      if(this.simMs>n.awakeUntilMs&&!n.isTransmitting&&n.state!=="FAILED")n.state="SLEEP";
+    }
+    // timed actions (real time, pause-aware)
+    for(const a of this.actions){if(!a.done&&realNow>=a.deadline){a.done=true;a.fn();}}
+    // event processing
+    let processed=0;
+    while(this.eventQueue.length&&processed<maxEvents&&this.eventQueue.peek()[0]<=this.simMs){
+      const ev=this.eventQueue.pop();processed++;
+      this.nowMs=ev[0]; // handlers stamp derived events with the EVENT's time, not the frame wall clock
+      if(ev[1]==="TX_START")this.handleTxStart(ev[2]);
+      else if(ev[1]==="TX_DONE")this.handleTxDone(ev[2]);
+      else if(ev[1]==="RX_PACKET")this.handleRxPacket(ev[2]);
+    }
+    for(const n of Object.values(this.nodes)){
+      if(n.isTransmitting&&this.simMs>=n.txEndTime){n.isTransmitting=false;if(n.state!=="FAILED"&&this.simMs>n.awakeUntilMs)n.state="SLEEP";}
+    }
+  }
+  killNode(id,reason){const n=this.nodes[id];if(!n||!n.alive)return;n.alive=false;n.state="FAILED";this.deadNodes.push(id);this.log("fail","☠ "+id+" dead ("+reason+")");}
+  aliveIds(){const a=[];for(const n of Object.values(this.nodes))if(n.alive)a.push(n.id);return a;}
+  makeReport(n){
+    const flood=this.flood;
+    const water=Math.max(0,Math.round(120+520*flood+n.waterOffset+(this.rng()-0.5)*20));
+    const sensorDead=!n.sensorOk;
+    const alarm=water>WATER_ALARM_THRESHOLD_MM||this.rng()<0.05;
+    const t=n.telemetry;
+    t.water=sensorDead?0:water;t.alarm=alarm;
+    t.battery=Math.round(n.batteryPct());
+    t.temp=+(28+2.5*Math.sin(2*Math.PI*(this.simMs/86400000))+n.tempOffset+(this.rng()-0.5)*2).toFixed(2);
+    t.humidity=Math.round(Math.min(100,Math.max(0,55+20*flood+(this.rng()-0.5)*14)));
+    t.pressure=Math.round(101325-flood*320+(this.rng()-0.5)*160);
+    t.stage=Math.round(80+water);
+    t.tilt=+Math.min(30,Math.abs((this.rng()-0.5)*3+(flood>0.5?2.5:0))).toFixed(2);
+    const hour=(this.simMs/3600000)%24;const sun=Math.max(0,Math.sin(Math.PI*(hour-6)/12))*this.solarFactor*(1-0.4*flood);
+    t.solarMv=Math.max(0,Math.round(12000*sun+(this.rng()-0.5)*400));t.charging=t.solarMv>7200;
+    t.fault=(n.sensorOk?0:FAULT.SENSOR)|(n.radioOk?0:FAULT.RADIO)|(n.batteryPct()<=5?FAULT.LOW_BATTERY:0);
+    n.seq=(n.seq+1)&0xFFFF;
+    const pkt=new Packet(n.id,n.id,n.seq,0,t.water,t.battery,alarm);
+    pkt.telemetry={...t};
+    if(this.securityEnabled&&n.radioOk){
+      n.security.sealed++;
+      n.security.lastNonce=buildDataNonce(NET_ID,n.id,n.seq);
+      n.security.lastAad=buildDataAad(n.id,n.seq);
+    }
+    this.addEvent(this.simMs+this.rng()*400,"TX_START",{nodeId:n.id,packet:pkt});
+  }
+  handleTxStart(data){
+    const nodeId=data.nodeId,packet=data.packet;const node=this.nodes[nodeId];
+    if(!node.alive||!node.radioOk)return;
+    node.consume(TX_COST_MAH);
+    if(!node.alive){this.deadNodes.push(nodeId);this.log("fail","⚡ "+nodeId+" depleted during TX");return;}
+    if(this.routing==="fadcr"&&!packet.isAdv&&packet.nextHop!==FLOOD_TAG&&!data.isRetry){
+      packet.nextHop=this.chooseNextHop(node);
+    }
+    const directed=this.routing==="fadcr"&&!packet.isAdv&&packet.nextHop!==FLOOD_TAG&&packet.nextHop!==null;
+    if(this.adaptiveLink&&directed){
+      const nh=packet.nextHop;
+      const lq=node.router.link(nh);
+      const m={rssiDb:node.linkRssi[nh]!==undefined?node.linkRssi[nh]:-120,snrDb:0,
+        etx:lq.etx(),retries:node.linkRetries[nh]||0,samples:lq.history.length};
+      if(node.adapt.evaluate(m,this.nowMs)){
+        this.adaptationChanges++;
+        this.log("adapt","🔧 "+nodeId+" → "+MODE_NAME[node.adapt.mode]+" (SF"+node.adapt.sf+" @ "+node.adapt.power+" dBm) on link→"+nh);
+      }
+      if(this.adaptiveSf)node.sf=node.adapt.sf;
+      node.txPower=node.adapt.power;
+    }
+    if(directed){
+      const air=airtimeMs(packetJson(packet,this.securityEnabled).length,node.sf);
+      node.airtimeTotalMs+=air;this.totalAirtimeMs+=air;
+      node.sfTxCount[node.sf]=(node.sfTxCount[node.sf]||0)+1;this.sfTxCount[node.sf]=(this.sfTxCount[node.sf]||0)+1;
+    }
+    node.isTransmitting=true;node.txEndTime=this.nowMs+LORA_TX_TIME_MS;node.state="TX";
+    node.seenCache.add(packet.origin+"|"+packet.seq);
+    if(packet.origin===nodeId&&!packet.isAdv)node.reportsSent++;
+    if(packet.isAdv)this.advCount++;else this.dataTxCount++;
+    if(data.isGwAdv)this.scheduleNextGwAdv(nodeId);
+    // TX pulse animation
+    this.packets.push({kind:"pulse",x:node.x,y:node.y,t0:performance.now(),dur:260,
+      color:packet.isAdv?"#f5a623":packet.telemetry.alarm?"#e74c3c":packet.isRetry?"#c56cf0":"#2ecc71"});
+    this.addEvent(this.nowMs+LORA_TX_TIME_MS,"TX_DONE",{nodeId:nodeId,packet:packet,isRetry:data.isRetry});
+  }
+  chooseNextHop(node){
+    if(!this.gatewayIds.length)return FLOOD_TAG;
+    const gw=this.gatewayIds[0],nowS=this.nowMs/1000,alive=this.aliveIds();
+    const route=node.router.select_route(gw,nowS,alive);
+    if(route){return route.nextHop;}
+    this.floodFallbacks++;return FLOOD_TAG;
+  }
+  failoverRetry(node,packet,failedHop){
+    if(!this.gatewayIds.length)return;
+    const gw=this.gatewayIds[0],nowS=this.nowMs/1000,alive=this.aliveIds();
+    const backup=node.router.failover(gw,nowS,alive,failedHop);
+    const retry=packet.copy();retry.isRetry=true;
+    if(backup){this.failovers++;retry.nextHop=backup.nextHop;
+      this.log("route","🔄 "+node.id+" failover → "+backup.nextHop+" (cost "+backup.cost.toFixed(2)+")");}
+    else{this.floodFallbacks++;retry.nextHop=FLOOD_TAG;this.log("route","🌊 "+node.id+" no backup route → FLOOD fallback");}
+    this.addEvent(this.nowMs+MIN_BACKOFF_MS+this.rng()*(MAX_BACKOFF_MS-MIN_BACKOFF_MS),"TX_START",{nodeId:node.id,packet:retry,isRetry:true});
+  }
+  handleTxDone(data){
+    const nodeId=data.nodeId;const node=this.nodes[nodeId];node.isTransmitting=false;
+    const packet=data.packet;
+    let intended=null;
+    if(this.routing==="fadcr"&&!packet.isAdv&&packet.nextHop!==FLOOD_TAG)intended=packet.nextHop;
+    let scheduledIntended=false;
+    for(const [tid,tn] of Object.entries(this.nodes)){
+      if(tid===nodeId||!tn.alive||!tn.radioOk)continue;
+      // single-SF radio constraint: receiver must listen on the sender's SF
+      if(tn.sf!==node.sf){this.sfMismatches++;continue;}
+      const dist=node.distanceTo(tn);
+      const obstacleDb=segmentBlocksObstacle(node.x,node.y,tn.x,tn.y)?RF.OBSTACLE_DB:0;
+      const rssi=rssiOf(node.txPower,dist,this.rng,obstacleDb);
+      const snr=snrOf(rssi);
+      const pDrop=rfPDrop(snr,node.sf);
+      if(this.rng()<pDrop){this.channelLosses++;continue;}
+      if(intended&&tid===intended)scheduledIntended=true;
+      const copied=packet.copy();copied.sender=nodeId;copied.observedRssi=rssi;copied.sf=node.sf;
+      this.addEvent(this.nowMs,"RX_PACKET",{rxNodeId:tid,txNodeId:nodeId,packet:copied,distance:dist});
+    }
+    if(intended!==null&&!scheduledIntended){
+      node.router.observe_link(intended,false);
+      node.linkRetries[intended]=(node.linkRetries[intended]||0)+1;
+      if(!data.isRetry)this.failoverRetry(node,packet,intended);
+    }
+  }
+  handleRxPacket(data){
+    const rx=this.nodes[data.rxNodeId],tx=this.nodes[data.txNodeId],packet=data.packet;
+    if(!rx.alive||!rx.radioOk)return;
+    if(rx.isTransmitting){
+      this.collisions++;
+      if(this.routing==="fadcr"&&!packet.isAdv&&packet.nextHop===rx.id){
+        tx.router.observe_link(rx.id,false);
+        tx.linkRetries[rx.id]=(tx.linkRetries[rx.id]||0)+1;
+      }
+      return;
+    }
+    rx.consume(RX_COST_MAH);
+    if(!rx.alive){this.deadNodes.push(rx.id);return;}
+    rx.state="RX";rx.awakeUntilMs=this.nowMs+3000;
+    if(packet.isAdv){this.handleRouteAdv(rx,packet);return;}
+    if(this.routing==="fadcr"&&packet.nextHop!==rx.id&&packet.nextHop!==FLOOD_TAG&&packet.nextHop!==null)return;
+    // dedup cache is the primary duplicate filter (firmware isDuplicate); the
+    // security replay window is the second layer below (mesh_security.cpp
+    // openData: seq < lastSeen rejected, == lastSeen accepted only for a
+    // failover retry whose tag verifies)
+    const key=packet.origin+"|"+packet.seq;
+    const isDup=rx.seenCache.has(key);
+    if(rx.security.enabled){
+      const last=rx.lastSeen[packet.origin]!==undefined?rx.lastSeen[packet.origin]:-1;
+      if(packet.seq<last||(packet.seq===last&&!packet.isRetry)){rx.security.replayRejects++;this.log("warn","🚫 "+rx.id+" replay-rejected "+packet.origin+"#"+packet.seq);}
+      else rx.lastSeen[packet.origin]=packet.seq;
+    }
+    if(isDup&&!packet.isRetry)return;
+    rx.seenCache.add(key);
+    // FADCR: accepted copy = successful delivery to intended hop; observe RSSI for the engine feed
+    if(this.routing==="fadcr"&&packet.nextHop===rx.id){
+      tx.router.observe_link(rx.id,true);
+      tx.linkRetries[rx.id]=0;
+      tx.linkRssi[rx.id]=tx.linkRssi[rx.id]===undefined?packet.observedRssi:0.7*tx.linkRssi[rx.id]+0.3*packet.observedRssi;
+      rx.linkRssi[tx.id]=rx.linkRssi[tx.id]===undefined?packet.observedRssi:0.7*rx.linkRssi[tx.id]+0.3*packet.observedRssi;
+    }
+    rx.lastRssi=packet.observedRssi;rx.lastSnr=snrOf(packet.observedRssi);
+    if(rx.security.enabled)rx.security.opened++;
+    if(rx.role===ROLE.GATEWAY){
+      this.gatewayReceived.push({origin:packet.origin,timeMs:this.nowMs,hops:packet.hops+1,packet:packet});
+      this.log("gw","📥 GATEWAY ← "+packet.origin+"#"+packet.seq+" in "+(packet.hops+1)+" hop"+(packet.hops+1>1?"s":"")+(packet.telemetry.alarm?" ⚠ALARM":""));
+      if(this.onDeliver)this.onDeliver(packet);
+      return;
+    }
+    if(packet.hops>=MAX_HOPS){this.hopDrops++;return;}
+    const backoff=MIN_BACKOFF_MS+this.rng()*(MAX_BACKOFF_MS-MIN_BACKOFF_MS);
+    const fwd=packet.copy();fwd.hops++;fwd.nextHop=null;
+    // hop animation
+    this.packets.push({kind:"hop",x0:tx.x,y0:tx.y,x1:rx.x,y1:rx.y,t0:performance.now(),dur:300,
+      color:packet.isAdv?"#f5a623":packet.telemetry.alarm?"#e74c3c":packet.isRetry?"#c56cf0":"#2ecc71"});
+    this.addEvent(this.nowMs+backoff,"TX_START",{nodeId:rx.id,packet:fwd});
+  }
+  handleRouteAdv(rx,packet){
+    if(rx.role===ROLE.GATEWAY)return;
+    const sender=packet.sender;
+    rx.router.observe_link(sender,true);
+    const localCost=packet.advCost+rx.router.link(sender).etx();
+    const prev=rx.router.link_etx(sender);
+    rx.router.learn_route(packet.origin,sender,localCost,this.nowMs/1000,ROUTE_VALIDITY_S,-120,0,packet.hops+1);
+    if(packet.hops===0){
+      this.log("route","🧭 "+rx.id+" learns route → GATEWAY via "+sender+" (cost "+localCost.toFixed(2)+")");
+      this.routeFlashes.push({from:rx.id,to:sender,t0:performance.now(),dur:900});
+    }
+    const key=packet.origin+"|"+packet.seq;
+    if(rx.seenCache.has(key))return;
+    rx.seenCache.add(key);
+    if(packet.hops>=ROUTE_ADV_MAX_HOPS)return;
+    const backoff=MIN_BACKOFF_MS+this.rng()*(MAX_BACKOFF_MS-MIN_BACKOFF_MS);
+    const adv=packet.copy();adv.sender=rx.id;adv.hops++;adv.advCost=localCost;adv.nextHop=null;
+    this.addEvent(this.nowMs+backoff,"TX_START",{nodeId:rx.id,packet:adv});
+  }
+  metrics(){
+    const alive=[],dead=[];
+    for(const n of Object.values(this.nodes)){if(n.alive)alive.push(n);else dead.push(n);}
+    const nowS=this.simMs/1000;
+    let costSum=0,costN=0;
+    for(const n of alive){
+      if(n.role===ROLE.GATEWAY)continue;
+      const r=n.router.select_route(this.gatewayIds[0],nowS,this.aliveIds());
+      if(r){costSum+=r.cost;costN++;}
+    }
+    const received=this.gatewayReceived.length;
+    const sent=Object.values(this.nodes).reduce((a,n)=>a+n.reportsSent,0);
+    return {active:alive.length,dead:dead.length,sent:sent,
+      received:received,ratio:sent?received/sent*100:0,
+      hops:this.gatewayReceived.length?(this.gatewayReceived.reduce((a,r)=>a+r.hops,0)/this.gatewayReceived.length):null,
+      cost:costN?costSum/costN:null,collisions:this.collisions,hopDrops:this.hopDrops,
+      channelLosses:this.channelLosses,sfMismatches:this.sfMismatches,
+      failovers:this.failovers,floodFallbacks:this.floodFallbacks,
+      airtime:this.totalAirtimeMs/1000,adapt:this.adaptationChanges,
+      sf:this.sfTxCount,adv:this.advCount,data:this.dataTxCount};
+  }
+}
+
+/* ---------------- layout generation ---------------- */
+function pad(n,w){return String(n).padStart(w,"0");}
+function buildLayout(n,seed){
+  const rng=mulberry32(seed);
+  const out=[];
+  if(n===6){
+    // V1: repository NODE_LAYOUT (mesh_simulator.py) verbatim
+    const v1=[["BB01",0,0,ROLE.BUOY],["BB02",600,0,ROLE.ANCHOR],["BB03",500,400,ROLE.ANCHOR],
+      ["BB04",1200,0,ROLE.BUOY],["BB05",1800,100,ROLE.ANCHOR],["GATEWAY",2300,0,ROLE.GATEWAY]];
+    for(const e of v1)out.push(e);
+    return out;
+  }
+  const gateways=1,anchors=Math.max(1,Math.round(n*0.28)),buoys=n-gateways-anchors;
+  let buoyIdx=1,anchorIdx=1;
+  const xs=[];for(let i=0;i<n-1;i++)xs.push(RIVER.W*0.04+(RIVER.W*0.92)*(i/(n-2)));
+  xs.sort(()=>rng()-0.5);xs.sort((a,b)=>a-b);
+  let gi=0;
+  for(let i=0;i<n-1;i++){
+    const x=xs[i],y=centerlineY(x,null);
+    if(gi<anchors){ // anchors on the banks (fixed relay posts)
+      const side=rng()<0.5?-1:1;
+      out.push(["AN"+pad(anchorIdx++,3),x,y+side*(halfWidthAt(0)+34+rng()*30),ROLE.ANCHOR]);
+      gi++;
+    }else{
+      const jit=(rng()-0.5)*halfWidthAt(0)*1.4;
+      out.push(["BB"+pad(buoyIdx++,3),x,y+jit,ROLE.BUOY]);
+    }
+  }
+  out.push(["GATEWAY",RIVER.W*0.965,centerlineY(RIVER.W*0.965,null)+halfWidthAt(0)+50,ROLE.GATEWAY]);
+  return out;
+}
+
+/* ---------------- scenarios ---------------- */
+const SCENARIOS={
+  normal:{label:"1 · Normal River",
+    setup(s){
+      s.floodSegs=[{t0:0,v0:0,t1:1e15,v1:0}];s.solarFactor=1;
+      for(const n of Object.values(s.nodes)){n.energy=NODE_BATTERY_MAH;n.solarOk=true;}
+    }},
+  moderate:{label:"2 · Moderate Flood",
+    setup(s){
+      // flood wave: rise to 0.55 over 90 s, hold, ease to 0.25
+      s.floodSegs=[{t0:0,v0:0,t1:90,v1:0.55},{t0:90,v0:0.55,t1:600,v1:0.55},
+        {t0:600,v0:0.55,t1:840,v1:0.25},{t0:840,v0:0.25,t1:1e15,v1:0.25}];
+      s.solarFactor=0.9;
+      for(const n of Object.values(s.nodes))n.energy=NODE_BATTERY_MAH;
+    }},
+  severe:{label:"3 · Severe Flood",
+    setup(s){
+      // surge to 1.0, then waves
+      s.floodSegs=[{t0:0,v0:0,t1:60,v1:1.0},{t0:60,v0:1.0,t1:420,v1:1.0},
+        {t0:420,v0:1.0,t1:540,v1:0.6},{t0:540,v0:0.6,t1:900,v1:0.95},
+        {t0:900,v0:0.95,t1:1020,v1:0.7},{t0:1020,v0:0.7,t1:1500,v1:1.0},
+        {t0:1500,v0:1.0,t1:1e15,v1:0.85}];
+      s.solarFactor=0.5;
+      for(const n of Object.values(s.nodes))n.energy=NODE_BATTERY_MAH;
+    }},
+  nodeLoss:{label:"4 · Node Loss",
+    setup(s){
+      s.floodSegs=[{t0:0,v0:0,t1:1e15,v1:0}];s.solarFactor=1;
+      for(const n of Object.values(s.nodes))n.energy=NODE_BATTERY_MAH;
+      const mid=Object.values(s.nodes).filter(n=>n.role===ROLE.ANCHOR)
+        .sort((a,b)=>Math.abs(a.x-RIVER.W/2)-Math.abs(b.x-RIVER.W/2))[0];
+      if(mid)s.scheduleAction(10,()=>s.killNode(mid.id,"scenario: mid-chain relay lost"));
+    }},
+  gatewayIsolation:{label:"5 · Gateway Isolation",
+    setup(s){
+      s.floodSegs=[{t0:0,v0:0,t1:1e15,v1:0}];s.solarFactor=1;
+      for(const n of Object.values(s.nodes))n.energy=NODE_BATTERY_MAH;
+      const gw=s.nodes[s.gatewayIds[0]];
+      s.scheduleAction(12,()=>{gw.radioOk=false;gw.state="FAILED";s.log("fail","📡 GATEWAY radio failed — mesh isolated");});
+      s.scheduleAction(150,()=>{gw.radioOk=true;gw.state="ACTIVE";s.log("gw","📡 GATEWAY radio restored — mesh reconnecting");s.scheduleNextGwAdv(gw.id);});
+    }},
+  lowBattery:{label:"6 · Low Battery",
+    setup(s){
+      // 8-12% cells, solar offline: a network at the FAULT_LOW_BATTERY edge.
+      // With the repository's energy constants (6400 mAh, µA-scale sleep,
+      // mAh-scale TX) full collapse takes weeks of SIM time — the scenario
+      // shows the state; use the ⚡ drain button to collapse a node live.
+      s.floodSegs=[{t0:0,v0:0,t1:1e15,v1:0}];s.solarFactor=0;
+      for(const n of Object.values(s.nodes)){n.energy=NODE_BATTERY_MAH*0.10*(0.8+s.rng()*0.4);n.solarOk=false;}
+      s.log("warn","🔋 Low-battery network: cells at 8-12%, solar offline — FAULT_LOW_BATTERY imminent");
+    }},
+};
+let currentScenario="normal";
+
+/* ---------------- UI state ---------------- */
+let sim=null,paused=false,speedMult=1,selectedNode=null,currentTab="net";
+const el=id=>document.getElementById(id);
+const canvas=el("map"),ctx=canvas.getContext("2d");
+let view={scale:1,ox:0,oy:0},cw=0,ch=0;
+const hoverTip=el("hoverTip");
+let lastUiUpdate=0,lastFps=0,fpsAcc=0,fpsN=0;
+
+/* ---------------- build / reset ---------------- */
+function resetSim(){
+  const nc=parseInt(el("ncSel")?.value||"6",10);
+  const layout=buildLayout(nc,42);
+  sim=new MeshSim({layout:layout,seed:42,routing:el("selRouting").value,
+    adaptiveLink:el("chkAdapt").checked,adaptiveSf:el("chkSf").checked,
+    securityEnabled:el("chkSec").checked});
+  sim.onLog=pushLog;
+  SCENARIOS[currentScenario].setup(sim);
+  selectedNode=null;
+  el("btnPlay").textContent="⏸ Pause";paused=false;
+  el("scnLabel").textContent=SCENARIOS[currentScenario].label+" · "+(layout.length-1)+" nodes + gateway · seed 42";
+  renderInspector();renderNodesTable();
+  sim.log("info","🌊 Twin reset — routing="+sim.routing.toUpperCase()+", security="+(sim.securityEnabled?"ON":"off")+", adapt="+(sim.adaptiveLink?"ON":"off")+(sim.adaptiveSf?" +SF":""));
+}
+
+/* ---------------- log ---------------- */
+const logBuf=[];
+function pushLog(simMs,cls,msg){
+  logBuf.push({t:simMs,cls,msg});
+  if(logBuf.length>400)logBuf.shift();
+  if(currentTab==="log"||true){
+    const list=el("logList");
+    const d=document.createElement("div");
+    d.className="logline "+cls;
+    d.innerHTML="<span class=t>"+fmtSimTime(simMs)+"</span>"+msg;
+    list.appendChild(d);
+    while(list.children.length>400)list.removeChild(list.firstChild);
+    list.scrollTop=list.scrollHeight;
+  }
+}
+function fmtSimTime(ms){const s=Math.floor(ms/1000),d=Math.floor(s/86400),h=Math.floor((s%86400)/3600),m=Math.floor((s%3600)/60),sec=s%60;
+  return d+"d "+String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+":"+String(sec).padStart(2,"0");}
+function fmtClock(ms){const s=Math.floor(ms/1000),d=Math.floor(s/86400),h=Math.floor((s%86400)/3600),m=Math.floor((s%3600)/60);
+  return d+"d "+String(h).padStart(2,"0")+":"+String(m).padStart(2,"0");}
+
+/* ---------------- renderer ---------------- */
+function resize(){const r=el("mapWrap").getBoundingClientRect();
+  const dpr=window.devicePixelRatio||1;cw=r.width;ch=r.height;
+  canvas.width=cw*dpr;canvas.height=ch*dpr;canvas.style.width=cw+"px";canvas.style.height=ch+"px";
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  const s=Math.min((cw-60)/RIVER.W,(ch-60)/RIVER.H);
+  view.scale=s;view.ox=(cw-RIVER.W*s)/2;view.oy=(ch-RIVER.H*s)/2;}
+function sx(x){return view.ox+x*view.scale;}
+function sy(y){return view.oy+y*view.scale;}
+function drawRiver(flood){
+  const hw=halfWidthAt(flood);
+  // banks / water body
+  ctx.beginPath();
+  for(let x=0;x<=RIVER.W;x+=10){const y=centerlineY(x);if(x===0)ctx.moveTo(sx(x),sy(y-hw));else ctx.lineTo(sx(x),sy(y-hw));}
+  for(let x=RIVER.W;x>=0;x-=10){const y=centerlineY(x);ctx.lineTo(sx(x),sy(y+hw));}
+  ctx.closePath();
+  const g=ctx.createLinearGradient(0,sy(centerlineY(0)-hw),0,sy(centerlineY(0)+hw));
+  g.addColorStop(0,"#0e2f47");g.addColorStop(0.5,"#123c58");g.addColorStop(1,"#0e2f47");
+  ctx.fillStyle=g;ctx.fill();
+  // velocity zones: slow banks / fast core
+  for(const [f,color] of [[0.62,"rgba(120,200,255,0.06)"],[0.34,"rgba(140,215,255,0.09)"],[0.0,"rgba(160,230,255,0.12)"]]){
+    ctx.beginPath();
+    for(let x=0;x<=RIVER.W;x+=10){const y=centerlineY(x);if(x===0)ctx.moveTo(sx(x),sy(y-hw*f));else ctx.lineTo(sx(x),sy(y-hw*f));}
+    for(let x=RIVER.W;x>=0;x-=10){const y=centerlineY(x);ctx.lineTo(sx(x),sy(y+hw*f));}
+    ctx.closePath();ctx.fillStyle=color;ctx.fill();
+  }
+  // flow chevrons (animated downstream)
+  ctx.strokeStyle="rgba(140,220,255,0.28)";ctx.lineWidth=1.5;
+  const t=sim.simMs/1000;
+  for(let x=30;x<RIVER.W-30;x+=110){
+    const y=centerlineY(x);
+    const sp=flowSpeed(x,y,flood);
+    const speed=Math.min(1,sp*0.8);
+    const phase=((t*sp/8)+(x%110))%110;
+    const px=x+phase-0;
+    if(px>RIVER.W-20)continue;
+    const dir=Math.atan2(centerlineY(x+6)-centerlineY(x-6),12);
+    ctx.save();ctx.translate(sx(px),sy(y));ctx.rotate(dir);
+    ctx.beginPath();ctx.moveTo(3,0);ctx.lineTo(-3,-3.5);ctx.lineTo(-1.5,0);ctx.lineTo(-3,3.5);ctx.closePath();
+    ctx.fillStyle="rgba(140,220,255,"+(0.12+0.3*speed)+")";ctx.fill();ctx.restore();
+  }
+  // flood water-level overlay (rising surface)
+  if(flood>0.02){
+    ctx.strokeStyle="rgba(255,120,60,"+(0.25+0.5*flood)+")";ctx.lineWidth=2;
+    ctx.beginPath();
+    for(let x=0;x<=RIVER.W;x+=10){const y=centerlineY(x)-hw-4-6*flood;if(x===0)ctx.moveTo(sx(x),sy(y));else ctx.lineTo(sx(x),sy(y));}
+    ctx.stroke();
+  }
+  // obstacles (rocks)
+  for(const o of OBSTACLES){
+    ctx.beginPath();ctx.arc(sx(o.x),sy(o.y),o.r*view.scale,0,7);ctx.fillStyle="#2a3a4e";ctx.fill();
+    ctx.strokeStyle="#46586e";ctx.lineWidth=1.5;ctx.stroke();
+    ctx.beginPath();ctx.arc(sx(o.x-4),sy(o.y-4),o.r*view.scale*0.35,0,7);ctx.fillStyle="#39495d";ctx.fill();
+  }
+}
+function drawLinks(){
+  // neighbor-link context for the selected node (ETX colored)
+  if(selectedNode&&sim.nodes[selectedNode]&&sim.nodes[selectedNode].alive){
+    const n=sim.nodes[selectedNode];
+    for(const [nb,lq] of Object.entries(n.router.links)){
+      const tn=sim.nodes[nb];if(!tn)continue;
+      const etx=lq.etx();
+      const col=etx<1.5?"rgba(46,204,113,":etx<3?"rgba(245,166,35,":"rgba(231,76,60,";
+      ctx.strokeStyle=col+(0.35)+")";ctx.lineWidth=Math.max(1,3/etx);
+      ctx.beginPath();ctx.moveTo(sx(n.x),sy(n.y));ctx.lineTo(sx(tn.x),sy(tn.y));ctx.stroke();
+    }
+    // active route chain to gateway
+    const chain=routeChain(n);
+    if(chain.length>1){
+      ctx.strokeStyle="rgba(53,194,245,0.9)";ctx.lineWidth=2.5;ctx.setLineDash([6,5]);
+      ctx.beginPath();ctx.moveTo(sx(n.x),sy(n.y));
+      for(const id of chain.slice(1)){const nd=sim.nodes[id];ctx.lineTo(sx(nd.x),sy(nd.y));}
+      ctx.stroke();ctx.setLineDash([]);
+    }
+  }
+  // route-learn flashes
+  const now=performance.now();
+  for(let i=sim.routeFlashes.length-1;i>=0;i--){
+    const f=sim.routeFlashes[i];const a=1-(now-f.t0)/f.dur;
+    if(a<=0){sim.routeFlashes.splice(i,1);continue;}
+    const from=sim.nodes[f.from],to=sim.nodes[f.to];
+    if(!from||!to)continue;
+    ctx.strokeStyle="rgba(245,166,35,"+(0.6*a)+")";ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(sx(from.x),sy(from.y));ctx.lineTo(sx(to.x),sy(to.y));ctx.stroke();
+  }
+}
+function routeChain(n){
+  const chain=[n.id];let cur=n,depth=0;
+  const alive=sim.aliveIds();
+  while(depth<8){
+    if(cur.role===ROLE.GATEWAY)break;
+    const r=cur.router.select_route(sim.gatewayIds[0],sim.simMs/1000,alive);
+    if(!r)break;
+    if(chain.includes(r.nextHop))break;
+    chain.push(r.nextHop);
+    cur=sim.nodes[r.nextHop];depth++;
+    if(!cur)break;
+  }
+  return chain;
+}
+function drawNodes(){
+  const now=performance.now();
+  for(const n of Object.values(sim.nodes)){
+    const px=sx(n.x),py=sy(n.y);
+    if(!n.alive){
+      ctx.strokeStyle="#5a6b7e";ctx.lineWidth=2;
+      ctx.beginPath();ctx.arc(px,py,8,0,7);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(px-4,py-4);ctx.lineTo(px+4,py+4);ctx.moveTo(px+4,py-4);ctx.lineTo(px-4,py+4);ctx.stroke();
+      continue;
+    }
+    const isSel=selectedNode===n.id;
+    const r=n.role===ROLE.GATEWAY?13:n.role===ROLE.ANCHOR?9:8;
+    const base=n.role===ROLE.GATEWAY?"#f5a623":n.role===ROLE.ANCHOR?"#7d93ab":"#4fc3f7";
+    const alarm=n.telemetry.alarm&&!n.isTransmitting;
+    const pulse=alarm?0.6+0.4*Math.sin(now/180):1;
+    ctx.beginPath();ctx.arc(px,py,r+4,0,7);ctx.fillStyle=alarm?`rgba(231,76,60,${0.25+0.25*pulse})`:"rgba(53,194,245,0.15)";ctx.fill();
+    // battery ring
+    const bat=n.batteryPct()/100;
+    ctx.beginPath();ctx.arc(px,py,r+3.5,-Math.PI/2,-Math.PI/2+bat*2*Math.PI);
+    ctx.strokeStyle=bat<0.2?"#e74c3c":bat<0.5?"#f5a623":"#2ecc71";ctx.lineWidth=2.5;ctx.stroke();
+    // body
+    ctx.beginPath();ctx.arc(px,py,r,0,7);ctx.fillStyle=base;ctx.fill();
+    ctx.strokeStyle=isSel?"#fff":"#0c1320";ctx.lineWidth=isSel?2.5:1.5;ctx.stroke();
+    if(!n.radioOk){ctx.beginPath();ctx.arc(px,py,r-2,0,7);ctx.fillStyle="rgba(231,76,60,0.55)";ctx.fill();}
+    // TX ring
+    if(n.isTransmitting){
+      const a=(sim.simMs-n.txEndTime+LORA_TX_TIME_MS)/LORA_TX_TIME_MS;
+      ctx.beginPath();ctx.arc(px,py,r+7+a*10,0,7);
+      ctx.strokeStyle=`rgba(46,204,113,${0.7*(1-a)})`;ctx.lineWidth=2;ctx.stroke();
+    }
+    if(isSel){
+      ctx.strokeStyle="#35c2f5";ctx.lineWidth=1;ctx.setLineDash([3,4]);
+      ctx.beginPath();ctx.arc(px,py,r+7,0,7);ctx.stroke();ctx.setLineDash([]);
+    }
+    if(view.scale>0.18||isSel){
+      ctx.fillStyle="#c8d6e5";ctx.font="10px Segoe UI,system-ui";ctx.textAlign="center";
+      ctx.fillText(n.id,px,py+r+13);
+      if(n.role===ROLE.GATEWAY)ctx.fillText("📡",px,py-r-6);
+    }
+  }
+}
+function drawPackets(){
+  const now=performance.now();
+  for(let i=sim.packets.length-1;i>=0;i--){
+    const p=sim.packets[i];const a=1-(now-p.t0)/p.dur;
+    if(a<=0){sim.packets.splice(i,1);continue;}
+    if(p.kind==="hop"){
+      const x=p.x0+(p.x1-p.x0)*(1-a),y=p.y0+(p.y1-p.y0)*(1-a);
+      ctx.beginPath();ctx.arc(sx(x),sy(y),4+3*(1-a),0,7);
+      ctx.fillStyle=p.color;ctx.fill();
+      ctx.strokeStyle=p.color.replace(")",","+0.25*a+")").replace("rgb","rgba");ctx.lineWidth=1.5;
+      ctx.beginPath();ctx.arc(sx(x),sy(y),7+6*(1-a),0,7);ctx.stroke();
+    }else{
+      ctx.beginPath();ctx.arc(sx(p.x),sy(p.y),3+8*a,0,7);
+      ctx.strokeStyle=p.color.replace(")",","+0.5*a+")").replace("rgb","rgba");ctx.lineWidth=2;ctx.stroke();
+    }
+  }
+}
+function draw(){
+  ctx.clearRect(0,0,cw,ch);
+  // backdrop grid
+  ctx.fillStyle="#0c1320";ctx.fillRect(0,0,cw,ch);
+  ctx.strokeStyle="rgba(40,60,90,0.35)";ctx.lineWidth=1;
+  const gs=100*view.scale;
+  for(let x=0;x<RIVER.W;x+=100){ctx.beginPath();ctx.moveTo(sx(x),0);ctx.lineTo(sx(x),ch);ctx.stroke();}
+  for(let y=0;y<RIVER.H;y+=100){ctx.beginPath();ctx.moveTo(0,sy(y));ctx.lineTo(cw,sy(y));ctx.stroke();}
+  if(sim){
+    drawRiver(sim.flood);
+    drawLinks();
+    drawNodes();
+    drawPackets();
+    // gateway telemetry tag
+    const gw=sim.nodes[sim.gatewayIds[0]];
+    if(gw){
+      const rec=sim.gatewayReceived[sim.gatewayReceived.length-1];
+      ctx.fillStyle="rgba(10,17,28,0.7)";ctx.font="11px Segoe UI";ctx.textAlign="left";
+      const txt="GATEWAY · "+(gw.alive?(gw.radioOk?"on air":"radio FAILED"):"dead")+" · "+(rec?("last "+rec.origin+"#"+rec.packet.seq+" "+rec.hops+" hop"+(rec.hops>1?"s":"")):"no packets yet");
+      ctx.fillText(txt,10,18);
+    }
+    // flood gauge
+    const f=sim.flood;
+    ctx.fillStyle="rgba(10,17,28,0.7)";ctx.fillRect(10,ch-38,150,26);
+    ctx.fillStyle="#7d93ab";ctx.fillText("FLOOD ",16,ch-19);
+    ctx.fillStyle="#f5a623";ctx.fillRect(60,ch-30,90*f,10);
+    ctx.strokeStyle="#22334a";ctx.strokeRect(60,ch-30,90,10);
+    ctx.fillStyle="#c8d6e5";ctx.fillText(Math.round(f*100)+"%",58,ch-36);
+  }
+}
+/* canvas hit-testing */
+function nodeAt(px,py){
+  let best=null,bd=14;
+  for(const n of Object.values(sim.nodes)){
+    const d=Math.hypot(sx(n.x)-px,sy(n.y)-py);
+    if(d<bd){bd=d;best=n;}
+  }
+  return best;
+}
+function onMove(e){
+  const r=canvas.getBoundingClientRect();
+  const px=e.clientX-r.left,py=e.clientY-r.top;
+  const n=nodeAt(px,py);
+  if(n){
+    hoverTip.style.display="block";
+    hoverTip.style.left=Math.min(px+14,cw-240)+"px";hoverTip.style.top=Math.max(py-40,4)+"px";
+    hoverTip.innerHTML="<b>"+n.id+"</b> ["+n.role+"] "+n.state+"<br>"+
+      "bat "+n.batteryPct().toFixed(0)+"% · water "+n.telemetry.water+" mm"+(n.telemetry.alarm?" ⚠":"")+"<br>"+
+      "SF"+n.sf+" @ "+n.txPower+" dBm · "+MODE_NAME[n.adapt.mode]+(n.radioOk?"":" · 📡 FAIL")+
+      "<br>"+fmtSimTime(sim.simMs);
+  }else hoverTip.style.display="none";
+}
+function onClick(e){
+  const r=canvas.getBoundingClientRect();
+  const n=nodeAt(e.clientX-r.left,e.clientY-r.top);
+  selectedNode=n?n.id:null;
+  renderInspector();renderNodesTable();
+}
+
+/* ---------------- UI rendering ---------------- */
+function renderNetwork(){
+  const m=sim.metrics();
+  el("stActive").textContent=m.active;el("stDead").textContent=m.dead;
+  el("stDeliv").textContent=m.received;
+  el("stRatio").textContent=m.ratio.toFixed(1);
+  el("stHops").textContent=m.hops===null?"—":m.hops.toFixed(2);
+  el("stCost").textContent=m.cost===null?"—":m.cost.toFixed(2);
+  const bats=Object.values(sim.nodes).filter(n=>n.alive).map(n=>n.batteryPct());
+  el("stBat").textContent=bats.length?(Math.min(...bats).toFixed(0)+"% / "+Math.round(bats.reduce((a,b)=>a+b,0)/bats.length)+"%"):"—";
+  el("stAir").textContent=m.airtime.toFixed(1);
+  el("stAdapt").textContent=m.adapt;
+  el("stColl").textContent=m.collisions;
+  el("stCloss").textContent=(m.channelLosses+m.sfMismatches);
+  el("stFail").textContent=m.failovers;el("stFlood").textContent=m.floodFallbacks;
+  el("stSf").textContent=(m.sf[7]||0)+" / "+(m.sf[9]||0)+" / "+(m.sf[12]||0);
+  // battery histogram
+  const hc=el("battHist"),hx=hc.getContext("2d");
+  hx.clearRect(0,0,hc.width,hc.height);
+  const bins=new Array(10).fill(0);
+  for(const b of bats){bins[Math.min(9,Math.floor(b/10))]++;}
+  const max=Math.max(1,...bins);
+  for(let i=0;i<10;i++){
+    const bh=bins[i]/max*58;
+    hx.fillStyle=i<2?"#e74c3c":i<5?"#f5a623":"#2ecc71";
+    hx.fillRect(i*(hc.width/10)+3,hc.height-8-bh,hc.width/10-6,bh);
+  }
+  hx.fillStyle="#7d93ab";hx.font="10px Segoe UI";
+  hx.fillText("0%",2,hc.height-1);hx.fillText("100%",hc.width-30,hc.height-1);
+  // gateway line
+  const gw=sim.nodes[sim.gatewayIds[0]];
+  const rec=sim.gatewayReceived[sim.gatewayReceived.length-1];
+  el("stGw").textContent=gw?"📡 "+gw.id+" · "+(gw.alive?(gw.radioOk?"on air":"radio FAILED"):"dead")+
+    " · ADV frames: "+m.adv+" · data TX: "+m.data+
+    (rec?(" · last: "+rec.origin+"#"+rec.packet.seq+" @ "+rec.hops+" hops"):"")+" · delivered "+m.received: "—";
+}
+function renderNodesTable(){
+  const tb=el("nodeRows");
+  const frag=document.createDocumentFragment();
+  const rows=Object.values(sim.nodes).sort((a,b)=>a.id.localeCompare(b.id));
+  for(const n of rows){
+    const tr=document.createElement("tr");
+    if(n.id===selectedNode)tr.className="sel";
+    if(!n.alive)tr.className+=" dead";
+    const alarm=n.telemetry.alarm?"⚠":"";
+    const nh=n.role===ROLE.GATEWAY?"—":(function(){
+      if(sim.routing!=="fadcr")return "flood";
+      const r=n.router.select_route(sim.gatewayIds[0],sim.simMs/1000,sim.aliveIds());
+      return r?r.nextHop:"—";
+    })();
+    tr.innerHTML="<td>"+n.id+"</td><td>"+n.role+"</td><td>"+n.state+"</td>"+
+      "<td class=num>"+n.batteryPct().toFixed(0)+"</td><td class=num>"+n.telemetry.water+" "+alarm+"</td>"+
+      "<td class=num>"+n.sf+"</td><td class=num>"+(n.lastRssi===-120?"—":Math.round(n.lastRssi))+"</td>"+
+      "<td>"+nh+"</td><td>"+(n.telemetry.fault?"0x"+n.telemetry.fault.toString(16):"")+"</td>"+
+      "<td class=rowbtns>"+
+      "<button data-a='kill' title='kill'>☠</button>"+
+      "<button data-a='drain' title='drain battery'>⚡</button>"+
+      "<button data-a='sens' title='sensor failure'>S</button>"+
+      "<button data-a='radio' title='radio failure'>R</button>"+
+      "</td>";
+    tr.addEventListener("click",ev=>{
+      if(ev.target.tagName==="BUTTON")return;
+      selectedNode=n.id;renderInspector();renderNodesTable();
+    });
+    tr.querySelectorAll("button").forEach(b=>b.addEventListener("click",ev=>{
+      ev.stopPropagation();
+      applyFailure(n.id,b.dataset.a);
+    }));
+    frag.appendChild(tr);
+  }
+  tb.innerHTML="";tb.appendChild(frag);
+}
+function applyFailure(id,action){
+  const n=sim.nodes[id];if(!n)return;
+  if(action==="kill"){sim.killNode(id,"user injection");}
+  else if(action==="drain"){n.energy=Math.min(n.energy,NODE_BATTERY_MAH*0.03);n.solarOk=false;sim.log("warn","⚡ "+id+" battery drained, solar disabled");}
+  else if(action==="sens"){n.sensorOk=!n.sensorOk;sim.log(n.sensorOk?"info":"warn",n.sensorOk?id+" sensor restored":id+" sensor failure (FAULT_SENSOR)");}
+  else if(action==="radio"){n.radioOk=!n.radioOk;if(n.role===ROLE.GATEWAY){sim.log(n.radioOk?"gw":"fail",n.radioOk?"📡 "+id+" radio restored":"📡 "+id+" radio failure");if(n.radioOk)sim.scheduleNextGwAdv(id);}else sim.log(n.radioOk?"info":"warn",n.radioOk?id+" radio restored":id+" radio failure (FAULT_RADIO)");}
+  renderNodesTable();renderInspector();
+}
+function renderInspector(){
+  const body=el("inspBody");
+  const n=selectedNode?sim.nodes[selectedNode]:null;
+  if(!n){body.innerHTML='<div style="color:var(--dim); padding:20px; text-align:center">Click a node on the map to inspect.</div>';return;}
+  const t=n.telemetry;
+  const links=Object.entries(n.router.links).map(([nb,lq])=>
+    "<tr><td>"+nb+"</td><td class=num>"+lq.etx().toFixed(2)+"</td><td class=num>"+
+    (n.linkRssi[nb]!==undefined?Math.round(n.linkRssi[nb]):"—")+"</td><td class=num>"+(n.linkRetries[nb]||0)+"</td><td class=num>"+lq.history.length+"</td></tr>").join("");
+  const routes=[];for(const [gw,rs] of Object.entries(n.router.routes)){for(const r of rs){
+    const age=(sim.simMs/1000-r.learnedS);
+    routes.push("<tr><td>"+gw+"</td><td>"+r.nextHop+"</td><td class=num>"+r.cost.toFixed(2)+"</td><td class=num>"+r.hopCount+"</td><td class=num>"+Math.round(age)+"s</td><td>"+(r.expired(sim.simMs/1000)?"<span style=color:#e74c3c>expired</span>":"ok")+"</td></tr>");
+  }}
+  const bat=Math.round(n.batteryPct());
+  body.innerHTML=
+    "<div class=insp-sec><h5>"+n.id+" · "+n.role+"</h5><div class=kv>"+
+    "<div class=k>state</div><div class=v>"+n.state+"</div>"+
+    "<div class=k>position</div><div class=v>"+Math.round(n.x)+", "+Math.round(n.y)+" m</div>"+
+    "<div class=k>battery</div><div class=v style=color:"+(bat<20?"#e74c3c":bat<50?"#f5a623":"#2ecc71")+">"+bat+"% ("+n.energy.toFixed(0)+" / "+NODE_BATTERY_MAH+" mAh)</div>"+
+    "<div class=k>solar</div><div class=v>"+t.solarMv+" mV "+(t.charging?"⚡charging":"")+"</div>"+
+    "<div class=k>radio</div><div class=v>"+(n.radioOk?"OK":"FAILED (FAULT_RADIO)")+"</div>"+
+    "<div class=k>sensor</div><div class=v>"+(n.sensorOk?"OK":"FAILED (FAULT_SENSOR)")+"</div>"+
+    "<div class=k>next report</div><div class=v>"+fmtSimTime(n.nextReportMs)+"</div></div></div>"+
+    "<div class=insp-sec><h5>Telemetry</h5><div class=kv small>"+
+    "<div class=k>water</div><div class=v>"+t.water+" mm"+(t.alarm?" ⚠ ALARM":"")+"</div>"+
+    "<div class=k>stage</div><div class=v>"+t.stage+" mm</div>"+
+    "<div class=k>temp</div><div class=v>"+t.temp+" °C</div>"+
+    "<div class=k>humidity</div><div class=v>"+t.humidity+" %</div>"+
+    "<div class=k>pressure</div><div class=v>"+t.pressure+" Pa</div>"+
+    "<div class=k>tilt</div><div class=v>"+t.tilt+"°</div>"+
+    "<div class=k>fault flags</div><div class=v>"+(t.fault?"0x"+t.fault.toString(16):"0x00")+"</div></div></div>"+
+    "<div class=insp-sec><h5>Radio / adaptation</h5><div class=kv small>"+
+    "<div class=k>operating point</div><div class=v>SF"+n.sf+" @ "+n.txPower+" dBm ("+MODE_NAME[n.adapt.mode]+")</div>"+
+    "<div class=k>adapt engine</div><div class=v>"+n.adapt.changes+" change"+(n.adapt.changes===1?"":"s")+", last @"+fmtSimTime(n.adapt.lastChangeMs)+"</div>"+
+    "<div class=k>airtime (model)</div><div class=v>"+(n.airtimeTotalMs/1000).toFixed(1)+" s</div>"+
+    "<div class=k>SF TX hist</div><div class=v>"+(n.sfTxCount[7]||0)+"/"+(n.sfTxCount[9]||0)+"/"+(n.sfTxCount[12]||0)+" (7/9/12)</div></div></div>"+
+    "<div class=insp-sec><h5>FADCR links</h5><table><thead><tr><th>neighbor</th><th class=num>ETX</th><th class=num>RSSI</th><th class=num>retries</th><th class=num>samples</th></tr></thead><tbody>"+
+    (links||"<tr><td colspan=5 style=color:#5b718a>no observations yet</td></tr>")+"</tbody></table></div>"+
+    "<div class=insp-sec><h5>FADCR routes → gateway</h5><table><thead><tr><th>gw</th><th>next hop</th><th class=num>cost</th><th class=num>hops</th><th class=num>age</th><th>status</th></tr></thead><tbody>"+
+    (routes||"<tr><td colspan=6 style=color:#5b718a>no routes learned yet</td></tr>")+"</tbody></table></div>"+
+    "<div class=insp-sec><h5>Security metadata</h5><div class=kv small>"+
+    "<div class=k>enabled</div><div class=v>"+(n.security.enabled?"ChaCha20-Poly1305 (ct field)":"off — clear frames")+"</div>"+
+    "<div class=k>netId</div><div class=v>0x"+hex32(NET_ID)+"</div>"+
+    "<div class=k>nonce (last TX)</div><div class=v style=font-family:monospace>"+n.security.lastNonce+"</div>"+
+    "<div class=k>AAD (last TX)</div><div class=v style=font-family:monospace>"+n.security.lastAad+"</div>"+
+    "<div class=k>sealed / opened</div><div class=v>"+n.security.sealed+" / "+n.security.opened+"</div>"+
+    "<div class=k>replay rejects</div><div class=v>"+n.security.replayRejects+"</div>"+
+    "<div class=k>auth failures</div><div class=v>"+n.security.authFailures+"</div></div></div>";
+}
+
+/* ---------------- tabs / controls ---------------- */
+document.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click",()=>{
+  currentTab=b.dataset.tab;
+  document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x===b));
+  for(const t of ["net","nodes","insp","log"])el("tab-"+t).style.display=t===currentTab?"":"none";
+  if(currentTab==="nodes")renderNodesTable();
+  if(currentTab==="insp")renderInspector();
+}));
+el("btnPlay").addEventListener("click",()=>{paused=!paused;el("btnPlay").textContent=paused?"▶ Play":"⏸ Pause";});
+el("btnReset").addEventListener("click",()=>{resetSim();});
+el("speedRange").addEventListener("input",()=>{speedMult=Math.pow(10,el("speedRange").value/20);el("speedVal").textContent=speedMult>=1000?(speedMult/1000).toFixed(1)+"k×":speedMult.toFixed(2)+"×";});
+el("speedRange").value=-10;speedMult=Math.pow(10,-10/20);el("speedVal").textContent="0.32×";
+el("selRouting").addEventListener("change",()=>resetSim());
+el("chkAdapt").addEventListener("change",()=>resetSim());
+el("chkSf").addEventListener("change",()=>resetSim());
+el("chkSec").addEventListener("change",()=>resetSim());
+document.addEventListener("keydown",e=>{if(e.code==="Space"){e.preventDefault();el("btnPlay").click();}});
+canvas.addEventListener("mousemove",onMove);
+canvas.addEventListener("mouseleave",()=>hoverTip.style.display="none");
+canvas.addEventListener("click",onClick);
+window.addEventListener("resize",resize);
+
+// node-count + scenario selectors in the header ctl row
+const ncSel=document.createElement("select");ncSel.id="ncSel";
+for(const n of [6,10,25,50,100]){const o=document.createElement("option");o.value=n;o.textContent=n===6?"V1 (6)":n+" nodes";ncSel.appendChild(o);}
+ncSel.addEventListener("change",()=>resetSim());
+const scnSel=document.createElement("select");scnSel.id="scnSel";
+for(const [k,v] of Object.entries(SCENARIOS)){const o=document.createElement("option");o.value=k;o.textContent=v.label;scnSel.appendChild(o);}
+scnSel.addEventListener("change",()=>{currentScenario=scnSel.value;resetSim();});
+const ctl1=document.querySelectorAll("header .ctl")[0];
+ctl1.appendChild(document.createElement("span")).className="sep";
+const l1=document.createElement("label");l1.innerHTML="scenario ";l1.appendChild(scnSel);ctl1.appendChild(l1);
+const l2=document.createElement("label");l2.innerHTML="nodes ";l2.appendChild(ncSel);ctl1.appendChild(l2);
+
+/* ---------------- main loop ---------------- */
+let lastFrame=performance.now(),realElapsed=0;
+function frame(now){
+  const dt=Math.min(100,now-lastFrame);lastFrame=now;
+  if(!paused){
+    realElapsed+=dt;
+    sim.advance(dt*speedMult*1200,now,5000);
+  }
+  draw();
+  if(now-lastUiUpdate>500){
+    lastUiUpdate=now;
+    renderNetwork();
+    if(currentTab==="nodes")renderNodesTable();
+    if(currentTab==="insp")renderInspector();
+  }
+  el("simClock").textContent=fmtClock(sim.simMs);
+  fpsAcc+=dt;fpsN++;
+  if(fpsAcc>1000){el("fpsVal").textContent=fpsN+" fps";fpsAcc=0;fpsN=0;}
+  requestAnimationFrame(frame);
+}
+
+/* ---------------- boot ---------------- */
+resize();
+resetSim();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

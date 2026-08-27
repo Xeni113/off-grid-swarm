@@ -17,9 +17,13 @@ cl /nologo /std:c++17 /DTARGET_NATIVE /EHsc ^
     src\config_manager.cpp ^
     src\power_manager.cpp ^
     src\sensor_manager.cpp ^
+    src\drivers\ms5837.cpp ^
+    src\drivers\bme280.cpp ^
     src\packet_manager.cpp ^
     src\lora_manager.cpp ^
     src\telemetry_manager.cpp ^
+    src\mesh_security.cpp ^
+    src\crypto\chacha20poly1305.cpp ^
     src\asset_protection\nmea_parser.cpp ^
     src\asset_protection\gps_interface.cpp ^
     src\asset_protection\movement_analyzer\movement_analyzer.cpp ^

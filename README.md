@@ -11,36 +11,35 @@ Targeting: **ESP32-S3** + **SX1262 LoRa** + **MPU6050** + **JSN-SR04T** + **LiFe
 ```
 off-grid-swarm/
 ├── README.md
+├── TEST_RESULTS.md          # Build gates + feature verification (updated 2026-08-16)
 ├── docs/
-│   ├── architecture.md      # Detailed system pinouts, power design, and protocol
-│   └── roadmap.md           # Product lifecycle phases (V0 to V3)
-├── hardware/
-│   ├── README.md            # Hardware wiring connections and MOSFET power circuit
-│   └── bill_of_materials.md # BOM pricing, specifications, and components list
+│   ├── V1_HARDWARE_ARCHITECTURE.md  # V1 buoy hardware architecture (single-selection; freeze pending)
+│   ├── hardware/            # V1 deployment package: 01..14 + BOM_FINAL, PIN_MAPPING,
+│   │                        #   WIRING_DIAGRAMS, ASSEMBLY_GUIDE, PROCUREMENT_GUIDE, checklists
+│   ├── MESH_PROTOCOL.md     # TARGET design (binary protocol) — NOT the shipped firmware
+│   ├── REPOSITORY_INVENTORY.md / TEST_COVERAGE_AUDIT.md / REPRODUCIBILITY_AUDIT.md /
+│   │   CONTRADICTION_REPORT.md / PROCUREMENT_READINESS.md / CRITICAL_ISSUES_BEFORE_HARDWARE_PURCHASE.md
+│   │   # independent audit deliverables (2026-08-16)
+│   └── architecture.md      # SUPERSEDED V0 design
+├── hardware/archive/        # V0 BOM/wiring — ARCHIVED, do not purchase (banners present)
 ├── research/
-│   ├── README.md            # Research categorization overview
-│   └── protocol_evaluation.md # Deep-dive routing protocol topology trade-offs
+│   ├── README.md
+│   └── protocol_evaluation.md # Protocol trade-off study (flood-with-dedup chosen)
 ├── simulation/
-│   ├── README.md            # Simulator configuration and run guides
-│   └── mesh_simulator.py    # Discrete event pure Python network simulator
+│   ├── mesh_simulator.py    # Discrete-event digital twin (flood + FADCR modes)
+│   ├── fadcr.py             # ETX routing engine (simulation; firmware port in src/fadcr_router.h)
+│   ├── test_simulator.py    # 127 asserts, all PASS
+│   ├── campaigns.py         # Committed campaign harness (reproducibility)
+│   └── output/              # Regenerated campaign results (CSV/JSON/TXT)
 ├── field-tests/
-│   ├── README.md            # Field testing protocols (Range, Battery, self-healing)
-│   └── test_log_template.md # Template for operators during field tests
+│   ├── README.md            # Field test protocols (range, battery, self-healing)
+│   └── test_log_template.md # Template only — no field results recorded yet
 └── firmware/
-    ├── platformio.ini       # PlatformIO build configuration
-    ├── include/
-    │   └── hal_interface.h  # Hardware abstraction layer separating targets
-    ├── src/
-    │   ├── main.cpp         # Main setup/loop firmware entrypoint
-    │   ├── config_manager   # EEPROM/NVS configuration loader
-    │   ├── power_manager    # Battery reading, power rails switch, deep sleep
-    │   ├── sensor_manager   # JSN-SR04T distance reading & MPU6050 tilt check
-    │   ├── packet_manager   # JSON telemetry serialization / deserialization
-    │   ├── lora_manager     # SPI driver, mesh deduplication, CSMA-backoff
-    │   └── telemetry_manager # Node orchestrator and threshold alarm trigger
-    └── test/
-        ├── mocks/           # Arduino and device header mocks for native compilation
-        └── test_native.cpp  # Unity target-independent unit tests
+    ├── platformio.ini       # PlatformIO build config (esp32s3-devkitc-1, Arduino)
+    ├── include/hal_interface.h  # HAL: 13 base pins + 6 optional V1.1 pins
+    ├── src/                 # main, config, power, sensor, packet, lora, telemetry
+    │   └── asset_protection/  # GPS/NMEA, geofence, tamper, movement, recovery, DB (V1.1 add-ons)
+    └── test/                # test_native.cpp (20 tests), mocks/, run_native_msvc.bat
 ```
 
 ---

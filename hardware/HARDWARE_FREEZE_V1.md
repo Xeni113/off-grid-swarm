@@ -1,0 +1,23 @@
+MCU:
+ESP32 DevKit V1
+
+LoRa:
+EBYTE E22-400T22S
+
+GPS:
+Neo-6M
+
+IMU:
+MPU6050
+
+Water Level:
+JSN-SR04T
+
+Pressure:
+BMP280/BMP390
+
+Battery:
+3.7V 2600mAh
+
+Solar:
+5W 6V

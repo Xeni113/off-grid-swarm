@@ -27,6 +27,13 @@ struct NodeConfig {
     uint32_t waterAlarmThresholdMm; // water height in mm to trigger alarm
     bool simulatedMode;          // use mock/simulated sensor readings
 
+    // FADCR route-aware forwarding (firmware FADCR port; flood retained as the
+    // explicit fallback when no route exists). Disable for legacy flood-only.
+    bool fadcrRouting = true;
+    // Gateway/sink role: originates ROUTE_ADVs, never learns routes or
+    // re-floods data (simulator ROLE_GATEWAY semantics).
+    bool gatewayRole = false;
+
     // Asset protection (geofence + tamper)
     bool assetProtectionEnabled = true;
     int32_t deploymentLatX1e6 = 0;   // deployment latitude  deg * 1e6 (0 = unset)
@@ -34,6 +41,27 @@ struct NodeConfig {
     uint32_t geofenceRadiusM = 500;  // allowed radius around deployment
     float mountTiltDeg = 0.0f;       // expected tilt when mounted (buoy = upright)
     bool enclosureSwitchFitted = false; // reed/microswitch on the lid is fitted
+
+    // Mesh security (docs/MESH_SECURITY_REPORT.md): ChaCha20-Poly1305
+    // authenticated encryption of telemetry payloads. The 256-bit key is
+    // stored separately (ConfigManager::getSecurityKey / KEY= provisioning);
+    // the network id partitions the nonce space across networks.
+    bool securityEnabled = true;
+    uint32_t securityNetId = 0x4F475352; // "OFSR" (dev default; provisioning data)
+
+    // Adaptive LoRa link optimization (docs/LINK_ADAPTATION_REPORT.md): the
+    // engine selects an operating point (SF, TX power) per link quality.
+    // `linkAdapt` is the master switch; `adaptiveSf` gates SPREADING FACTOR
+    // application only. TX power (receiver-agnostic) applies whenever the
+    // engine runs. SF is gated because the E22 listens on a single SF: an
+    // uncoordinated SF change would make neighbors unable to hear this node,
+    // so SF adaptation stays OFF by default until a coordination policy
+    // exists (docs/LINK_ADAPTATION_REPORT.md section 3).
+    // NOTE: The E22 UART module does not support runtime SF changes without
+    // re-entering Configuration Mode. This gate is retained for future SPI
+    // radio upgrades.
+    bool linkAdapt = true;
+    bool adaptiveSf = false;
 };
 
 class ConfigManager {
@@ -73,7 +101,22 @@ public:
     bool setAssetProtection(bool enabled);
     bool setMountTiltDeg(float deg);             // -90 .. +90
     bool setEnclosureSwitchFitted(bool fitted);
+    bool setFadcrRouting(bool enabled);
+    bool setGatewayRole(bool enabled);
+    bool setSecurityEnabled(bool enabled);
+    bool setSecurityNetId(uint32_t netId);
+    bool setLinkAdapt(bool enabled);
+    bool setAdaptiveSf(bool enabled);
     bool getDeployment(geo::Location& out) const; // false if not configured
+
+    // Mesh security key provisioning (NVS "sec_key", 64 hex chars = 32 bytes).
+    // Until provisioned, a documented development default key is returned;
+    // production nodes MUST be provisioned with a unique network key via the
+    // serial KEY=<64 hex> command before deployment (MESH_SECURITY_REPORT.md).
+    static constexpr size_t SECURITY_KEY_LEN = 32;
+    bool getSecurityKey(uint8_t out[SECURITY_KEY_LEN]);
+    bool setSecurityKeyHex(const std::string& hex64);
+    bool hasProvisionedKey();
 
     // Alarm latch persistence (ALARM survives reset per NODE_STATE_MACHINE.md)
     bool getAlarmLatch();

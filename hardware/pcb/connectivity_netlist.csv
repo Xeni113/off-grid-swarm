@@ -1,0 +1,115 @@
+# V1 carrier PCB — design-input netlist (design-input, not a tool netlist)
+# Every net below must be reproduced 1:1 by the schematic. Sources:
+#   firmware/include/hal_interface.h (pins) · docs/hardware/PIN_MAPPING.md ·
+#   docs/hardware/03_pcb_block_diagram.md · docs/hardware/BOM_FINAL.md
+# Pin numbers are the ESP32-S3-WROOM-1-N8 module pins (footprint-dependent);
+# GPIO numbers are authoritative. "n/c" = net is defined but pin empty.
+# Legend: (R)=resistor (C)=capacitor (F)=fuse (Q)=transistor (D)=diode (U)=IC
+net,GND
+  ,U1 ESP32-S3-WROOM-1: GND pads (all)
+  ,U2 E22-900M30S: GND
+  ,U3 TPS61023: GND (PGND/AGND per datasheet)
+  ,U4 CN3152: GND (battery-)
+  ,U5 MPU6050 (GY-521 breakout footprint): GND
+  ,U6 BME280: GND
+  ,J1 JSN-SR04T: GND
+  ,J2 MS5837 probe connector: GND (shield drain)
+  ,Q1 DMG2305: gate (return via 2N7002)
+  ,Q2 2N7002: source
+  ,D1 SS34: cathode return path (panel GND)
+  ,C_* decoupling: GND
+  ,J3 USB-C: GND shield + GND pins
+  ,J4 programming/debug header: GND pin
+  ,J5 solar connector: GND
+  ,R_* divider bottoms: GND
+net,VBAT
+  ,BT1 LiFePO4 18650 3.2V (2x parallel, PCM) +
+  ,U3 TPS61023: IN (via F1 3A PTC)
+  ,U4 CN3152: BAT
+  ,R_batt divider top (1:1, FSR 6.2V)
+net,VBAT_SW (battery → boost, protected)
+  ,F1 3A PTC: from VBAT
+  ,U3 TPS61023: IN
+net,3V3_ALWAYS
+  ,U3 TPS61023: OUT (3.3V)
+  ,U1 ESP32-S3-WROOM-1: 3V3
+  ,U2 E22-900M30S: VCC (via LC filter L1/C)
+  ,U6 BME280: VCC (always-on, ~0.1-1uA sleep)
+  ,R1 I2C pull-ups (2.2k) to SDA/SCL
+  ,Q1 DMG2305: source (high-side input)
+  ,R_pull (1k) DMG2305 gate pull-up
+  ,Test point TP_3V3
+net,VEXT (switched sensor rail)
+  ,Q1 DMG2305: drain
+  ,J1 JSN-SR04T: VCC
+  ,U5 MPU6050: VCC
+  ,F2 500mA PTC (probe): to J2 MS5837 VCC
+  ,Test point TP_VEXT
+net,VIN_PANEL
+  ,J5 solar connector (+)
+  ,D1 SS34: anode
+  ,R_solar divider top (2:1, FSR 9.3V)
+  ,TVS1 6.8V clamp
+net,VIN_PANEL_SW (blocked)
+  ,D1 SS34: cathode
+  ,U4 CN3152: IN
+net,USB_VBUS
+  ,J3 USB-C: VBUS
+  ,F3 500mA PTC
+  ,U1 ESP32-S3 native USB 5V (provisioning only)
+net,USB_DM / USB_DP
+  ,J3 USB-C D-/D+
+  ,U1 ESP32-S3 D-/D+ (with ESD clamps)
+net,NSS
+  ,U1 GPIO8  ,U2 E22-900M30S NSS
+net,SCK
+  ,U1 GPIO9  ,U2 SCK
+net,MOSI
+  ,U1 GPIO10 ,U2 MOSI
+net,MISO
+  ,U1 GPIO11 ,U2 MISO
+net,RADIO_RST
+  ,U1 GPIO12 ,U2 RST
+net,RADIO_BUSY
+  ,U1 GPIO13 ,U2 BUSY
+net,RADIO_DIO1
+  ,U1 GPIO14 ,U2 DIO1 (RTC-wake capable)
+net,I2C_SDA
+  ,U1 GPIO4  ,U5 MPU6050 SDA ,U6 BME280 SDA ,J2 MS5837 SDA
+  ,R1 2.2k pull-up to 3V3_ALWAYS ,R_series 100 ohm per branch (see notes)
+net,I2C_SCL
+  ,U1 GPIO5  ,U5 SCL ,U6 SCL ,J2 SCL
+  ,R1 2.2k pull-up to 3V3_ALWAYS ,R_series 100 ohm per branch
+net,ULTRA_TRIG
+  ,U1 GPIO6 ,J1 TRIG
+net,ULTRA_ECHO
+  ,U1 GPIO7 ,J1 ECHO (level check: must be <=3.3V; divider if 5V variant)
+net,BAT_ADC
+  ,U1 GPIO2 (ADC1_CH1) ,R_batt divider mid (1:1)
+net,SOLAR_ADC
+  ,U1 GPIO1 (ADC1_CH0) ,R_solar divider mid (2:1)
+net,VEXT_CTRL
+  ,U1 GPIO15 ,R_gate 10k ,Q2 2N7002 gate
+net,GATE_DRIVE (2N7002 drain → DMG2305 gate)
+  ,Q2 drain ,Q1 gate ,R_pull 1k to 3V3_ALWAYS
+net,UART0_TX / UART0_RX (debug/provisioning)
+  ,U1 TX0/RX0 ,J4 debug header
+net,EN / IO0 (boot)
+  ,U1 EN/IO0 ,J4 header test points (RC on EN per module datasheet)
+net,RF_OUT (antenna)
+  ,U2 SMA ,J6 SMA 865-868MHz whip ,TVS2 antenna-line clamp (SMBJ6A-class)
+net,V1.1_ENCLOSURE_SWITCH
+  ,U1 GPIO16 (INPUT_PULLUP) ,J7 header (unpopulated)
+net,V1.1_RECOVERY_LED
+  ,U1 GPIO18 ,J7 header (unpopulated)
+net,V1.1_BUZZER
+  ,U1 GPIO21 ,J7 header (unpopulated)
+net,V1.1_GPS_RX / V1.1_GPS_TX
+  ,U1 GPIO47/48 ,J7 header (unpopulated)
+# Notes:
+#  - I2C bus: 2.2k pull-ups to 3V3_ALWAYS, 100 ohm series per branch, 100kHz
+#    for the 10m probe cable (docs/hardware/BOM_FINAL.md row 13; 02 row 15).
+#  - Battery divider 1:1 (100k/100k or 1M/1M), solar 2:1 (200k/100k or 2M/1M);
+#    RATIOS ARE FIRMWARE-LOCKED (FSR 6.2V / 9.3V, 11dB attenuation).
+#  - VEXT gate polarity per power_manager.cpp: GPIO15 HIGH = VEXT ON. Bench-verify.
+#  - E22-900M30S RST/BUSY/DIO1 on the debug header test points.

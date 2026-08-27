@@ -49,4 +49,8 @@ Assumptions (α, thresholds, validity, hop penalty) are documented in the module
 python simulation/test_simulator.py
 ```
 
-28 asserts: FADCR (link quality, degradation prediction, route cache, expiry, failover, cost accumulation) + digital twin (legacy delivery, sustained metrics, battery depletion, drift, node failure). Exit code 0 = all pass.
+127 asserts (as of 2026-08-16; the suite grew from 28 as FADCR Phase 2/3 integration tests were added): FADCR (link quality, degradation prediction, route cache, expiry, failover, cost accumulation, ADV origination/propagation/dedup, route-aware forwarding, failover retry, flood fallback) + digital twin (legacy delivery, sustained metrics, battery depletion, drift, node failure, routing-mode regression). Exit code 0 = all pass.
+
+## Campaign harness (reproducibility)
+
+`campaigns.py` re-runs the FLOOD-vs-FADCR comparison and stress campaigns from a committed harness; outputs land in `simulation/output/`. See `docs/REPRODUCIBILITY_AUDIT.md`.

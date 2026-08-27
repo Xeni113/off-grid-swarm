@@ -17,7 +17,10 @@ bool SensorManager::begin(bool simulationMode) {
     pinMode(HAL::ULTRASONIC_ECHO, INPUT);
     digitalWrite(HAL::ULTRASONIC_TRIG, LOW);
     
-    // Initialize I2C for MPU6050
+    // Explicit I2C bus init on the HAL pins (SDA 21 / SCL 22) — the bus must
+    // be started before any I2C sensor (MPU6050, MS5837, BME280) is used.
+    Wire.begin(HAL::I2C_SDA, HAL::I2C_SCL);
+
     // Try to connect to MPU6050
     if (_mpu.begin(0x68)) {
         _mpu.setAccelerometerRange(MPU6050_RANGE_2_G);
@@ -30,12 +33,33 @@ bool SensorManager::begin(bool simulationMode) {
         _mpuInitialized = false;
     }
 #else
-    _mpuInitialized = true;
+    _mpuInitialized = true; // native: physical IMU absent, surfaced as FAULT_IMU below
 #endif
 
-    _state = _mpuInitialized ? SensorState::READY : SensorState::SENSOR_ERROR;
+    // G16/G17: submersible pressure probe (0x76) + barometric reference (0x77).
+    // begin() verifies identity (PROM CRC-4 + 30BA model / chip id + calibration)
+    // and fails cleanly when the part is missing — fault flags, never fabricated
+    // data (G4 discipline).
+    _ms5837Initialized = _ms5837.begin();
+    _bme280Initialized = _bme280.begin();
+    if (_ms5837Initialized) {
+        Serial.println("[SensorManager] MS5837-30BA probe initialized (I2C 0x76).");
+    } else {
+        Serial.println("[SensorManager] WARNING: MS5837 probe not found / rejected at 0x76.");
+    }
+    if (_bme280Initialized) {
+        Serial.println("[SensorManager] BME280 initialized (I2C 0x77).");
+    } else {
+        Serial.println("[SensorManager] WARNING: BME280 not found / rejected at 0x77.");
+    }
+
     _faultFlags = _mpuInitialized ? 0 : FAULT_IMU;
-    return _mpuInitialized;
+    if (!_ms5837Initialized) _faultFlags |= FAULT_PROBE;
+    if (!_bme280Initialized) _faultFlags |= FAULT_BARO;
+    _state = (_mpuInitialized || _ms5837Initialized || _bme280Initialized)
+                 ? SensorState::READY
+                 : SensorState::SENSOR_ERROR;
+    return _mpuInitialized || _ms5837Initialized || _bme280Initialized;
 }
 
 float SensorManager::calculateTilt(float ax, float ay, float az) {
@@ -108,12 +132,59 @@ bool SensorManager::readSensors() {
         success = false;
     }
 #else
-    // Native builds have no physical sensors. Surface this explicitly.
+    // Native builds have no physical ultrasonic/IMU. Surface this explicitly
+    // (G4: an error is reported, never fabricated "dry" data).
     _faultFlags |= FAULT_SENSOR;
     _faultFlags |= FAULT_IMU;
     success = false;
 #endif
 
+    // G16/G17: probe + baro run the real driver code on every build. On the
+    // ESP32 they read physical silicon; on native they exercise the identical
+    // I2C/compensation path against the Wire mock (fault-flagged if unseeded).
+    if (_ms5837Initialized) {
+        if (_ms5837.read()) {
+            _pressureMbar = _ms5837.pressureMbar();
+            _probeTempC = _ms5837.temperatureC();
+        } else {
+            _faultFlags |= FAULT_PROBE;
+            success = false;
+        }
+    } else {
+        _faultFlags |= FAULT_PROBE;
+    }
+
+    if (_bme280Initialized) {
+        if (_bme280.read()) {
+            _baroPa = _bme280.pressurePa();
+            _humidityPct = _bme280.humidityPct();
+            _airTempC = _bme280.temperatureC();
+        } else {
+            _faultFlags |= FAULT_BARO;
+            success = false;
+        }
+    } else {
+        _faultFlags |= FAULT_BARO;
+    }
+
+    updateStage();
+
     _state = success ? SensorState::READY : SensorState::SENSOR_ERROR;
     return success;
+}
+
+void SensorManager::updateStage() {
+    if (!_ms5837Initialized || _pressureMbar <= 0.0f) {
+        _stageMm = 0;
+        _stageValid = false;
+        return;
+    }
+    // P_atm from the BME280 when present; otherwise standard atmosphere
+    // (NODE_STATE_MACHINE.md: "barometer present or marked unavailable").
+    float pAtmPa = (_bme280Initialized && _baroPa > 30000.0f) ? _baroPa : 101325.0f;
+    float pAbsPa = _pressureMbar * 100.0f;
+    float depthM = (pAbsPa - pAtmPa) / (1000.0f * 9.80665f); // rho = 1000 kg/m^3
+    if (depthM < 0.0f) depthM = 0.0f;
+    _stageMm = (uint32_t)(depthM * 1000.0f) + _stageDatumMm;
+    _stageValid = true;
 }

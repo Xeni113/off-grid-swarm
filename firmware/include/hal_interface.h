@@ -1,42 +1,45 @@
 #ifndef HAL_INTERFACE_H
 #define HAL_INTERFACE_H
 
-// ESP32-S3 Specific Configurations
+// ESP32-WROOM-32 + E22-400T22S (UART) + BMP280 + MPU6050 + JSN-SR04T + Neo-6M GPS
+// [FROZEN HARDWARE V1.0 — DO NOT MODIFY]
 #if defined(TARGET_ESP32)
 #include <Arduino.h>
 
-// Pin Definitions for ESP32-S3 DevKitC-1 + SX1262 + MPU6050 + JSN-SR04T
 namespace HAL {
-    // SX1262 LoRa SPI Pins
-    constexpr int LORA_NSS = 8;
-    constexpr int LORA_RESET = 12;
-    constexpr int LORA_BUSY = 13;
-    constexpr int LORA_DIO1 = 14;
-    constexpr int LORA_SCK = 9;
-    constexpr int LORA_MISO = 11;
-    constexpr int LORA_MOSI = 10;
+    // E22-400T22S LoRa UART Pins (HardwareSerial2)
+    constexpr int LORA_TX = 13;          // UART2 TX → E22 RXD
+    constexpr int LORA_RX = 14;          // UART2 RX ← E22 TXD
+    constexpr int LORA_AUX = 4;          // Module status/interrupt (input)
+    constexpr int LORA_M0 = 27;          // Mode select bit 0
+    constexpr int LORA_M1 = 26;          // Mode select bit 1
 
-    // MPU6050 I2C Pins
-    constexpr int I2C_SDA = 4;
-    constexpr int I2C_SCL = 5;
+    // I2C Pins (shared BMP280 + MPU6050)
+    constexpr int I2C_SDA = 21;          // I2C data
+    constexpr int I2C_SCL = 22;          // I2C clock
 
     // JSN-SR04T Ultrasonic Pins
-    constexpr int ULTRASONIC_TRIG = 6;
-    constexpr int ULTRASONIC_ECHO = 7;
+    constexpr int ULTRASONIC_TRIG = 5;   // Trigger output
+    constexpr int ULTRASONIC_ECHO = 18;  // Echo input
+
+    // Neo-6M GPS UART Pins (HardwareSerial1)
+    constexpr int GPS_UART_RX = 16;      // UART1 RX (NMEA input from GPS TX)
+    constexpr int GPS_UART_TX = 17;      // UART1 TX (config output to GPS RX, optional)
 
     // Power Management Pins
-    constexpr int BATTERY_ADC = 2;       // ADC channel for LiFePO4 battery voltage divider
-    constexpr int SOLAR_ADC = 1;         // ADC channel for solar panel voltage divider
-    constexpr int VEXT_CTRL = 15;        // Active high/low control to enable peripheral Vext power rails
+    constexpr int BATTERY_ADC = 36;      // ADC1_CH0 — Li-ion voltage divider (100k/100k)
+    constexpr int SOLAR_ADC = 39;        // ADC1_CH3 — Solar voltage divider (200k/100k)
+    constexpr int VEXT_CTRL = 25;        // N-MOSFET gate — HIGH = sensors ON, LOW = OFF
 
-    // Asset-protection add-ons (PROPOSED V1.1 pins — not in the frozen 13-pin map
-    // or the V1 BOM; the software degrades gracefully when absent). See
-    // docs/ASSET_PROTECTION_THREAT_MODEL.md for the hardware note.
-    constexpr int ENCLOSURE_SWITCH = 16; // reed/microswitch on lid: INPUT_PULLUP, LOW = lid closed
-    constexpr int RECOVERY_LED = 18;     // recovery beacon LED (strobe)
-    constexpr int RECOVERY_BUZZER = 21;  // recovery buzzer (active, via N-MOS)
-    constexpr int GPS_UART_RX = 47;      // GPS serial RX (UART1) — hardware not in BOM
-    constexpr int GPS_UART_TX = 48;      // GPS serial TX (UART1) — hardware not in BOM
+    // Status LED
+    constexpr int LED_STATUS = 2;        // 330Ω → LED → GND
+
+    // TODO_HARDWARE_ASSIGNMENT_REQUIRED: Enclosure switch pin (reed/microswitch)
+    // Not yet assigned in frozen V1 hardware map. When fitted:
+    //   - Input with internal pull-up
+    //   - LOW = lid closed, HIGH = lid open
+    //   - Enable via serial command ENC=1 after fitting
+    constexpr int ENCLOSURE_SWITCH = -1; // UNASSIGNED — do not use until hardware fitted
 }
 
 // Native Host Mocking Configurations
@@ -47,26 +50,23 @@ namespace HAL {
 #include <iostream>
 
 namespace HAL {
-    // Mock Pins (just dummy indices)
-    constexpr int LORA_NSS = 8;
-    constexpr int LORA_RESET = 12;
-    constexpr int LORA_BUSY = 13;
-    constexpr int LORA_DIO1 = 14;
-    constexpr int LORA_SCK = 9;
-    constexpr int LORA_MISO = 11;
-    constexpr int LORA_MOSI = 10;
-    constexpr int I2C_SDA = 4;
-    constexpr int I2C_SCL = 5;
-    constexpr int ULTRASONIC_TRIG = 6;
-    constexpr int ULTRASONIC_ECHO = 7;
-    constexpr int BATTERY_ADC = 2;
-    constexpr int SOLAR_ADC = 1;
-    constexpr int VEXT_CTRL = 15;
-    constexpr int ENCLOSURE_SWITCH = 16;
-    constexpr int RECOVERY_LED = 18;
-    constexpr int RECOVERY_BUZZER = 21;
-    constexpr int GPS_UART_RX = 47;
-    constexpr int GPS_UART_TX = 48;
+    // Mock Pins (matching frozen V1 hardware)
+    constexpr int LORA_TX = 13;
+    constexpr int LORA_RX = 14;
+    constexpr int LORA_AUX = 4;
+    constexpr int LORA_M0 = 27;
+    constexpr int LORA_M1 = 26;
+    constexpr int I2C_SDA = 21;
+    constexpr int I2C_SCL = 22;
+    constexpr int ULTRASONIC_TRIG = 5;
+    constexpr int ULTRASONIC_ECHO = 18;
+    constexpr int GPS_UART_RX = 16;
+    constexpr int GPS_UART_TX = 17;
+    constexpr int BATTERY_ADC = 36;
+    constexpr int SOLAR_ADC = 39;
+    constexpr int VEXT_CTRL = 25;
+    constexpr int LED_STATUS = 2;
+    constexpr int ENCLOSURE_SWITCH = -1; // UNASSIGNED
 }
 
 #else

@@ -1,0 +1,10 @@
+"mcpServers": {
+  "terminal-executor": {
+    "command": "npx",
+    "args": ["-y", "@modelcontextprotocol/server-terminal"]
+  },
+  "filesystem-indexer": {
+    "command": "npx",
+    "args": ["-y", "@modelcontextprotocol/server-filesystem", "C:\\Users\\Asus\\.gemini\\antigravity\\scratch\\off-grid-swarm"]
+  }
+}

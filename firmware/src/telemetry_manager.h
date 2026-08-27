@@ -22,6 +22,7 @@ private:
     LoRaManager _loraMgr;
 
     uint32_t _lastTxTimeMs = 0;
+    uint32_t _lastAdvMs = 0;      // last gateway ROUTE_ADV origination (FADCR)
     uint32_t _sleepAtMs = 0;      // when set, enter deep sleep at/after this time
     bool _isAlarmState = false;   // latched across reset via NVS
     bool _radioOk = true;         // false => sensing-only mode (FAULT_RADIO)
@@ -50,7 +51,7 @@ private:
 
     void feedAssetProtection(uint32_t nowMs);
     void checkGeofence(uint32_t nowMs);
-    void handleCommand(const String& payload, float rssi, float snr);
+    void handleCommand(const CommandPacket& cmd);
     void persistAssetState(uint32_t nowMs);
     bool readEnclosureSwitch() const;
     void applyRecoveryCommand(const std::string& cmd, uint32_t nowMs);

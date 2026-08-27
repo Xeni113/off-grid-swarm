@@ -13,6 +13,9 @@
 #include "mocks/Adafruit_MPU6050.h"
 #endif
 
+#include "drivers/ms5837.h"
+#include "drivers/bme280.h"
+
 enum class SensorState : uint8_t {
     READY,
     SENSOR_ERROR
@@ -25,7 +28,7 @@ private:
     SensorState _state = SensorState::SENSOR_ERROR;
     uint32_t _sensorHeightMm = 3000; // Physical installation height from riverbed (e.g. 3m)
 
-    // Fault bits set this cycle (FAULT_SENSOR / FAULT_IMU from packet_manager.h)
+    // Fault bits set this cycle (FAULT_* from packet_manager.h)
     uint8_t _faultFlags = 0;
 
     // Cached values
@@ -33,6 +36,24 @@ private:
     float _temperature = 0.0f;
     float _tiltAngleDeg = 0.0f;
     float _motionG = 0.0f; // |accel|/9.81 - 1 (0 = static), for movement analyzer
+
+    // G16/G17: submersible pressure probe + barometric reference
+    MS5837Driver _ms5837;
+    BME280Driver _bme280;
+    bool _ms5837Initialized = false;
+    bool _bme280Initialized = false;
+    float _pressureMbar = 0.0f; // probe absolute pressure (last good read)
+    float _probeTempC = 0.0f;
+    float _baroPa = 0.0f;       // atmospheric pressure (last good read)
+    float _humidityPct = 0.0f;
+    float _airTempC = 0.0f;
+    uint32_t _stageMm = 0;      // stage above install datum
+    uint32_t _stageDatumMm = 0; // field-zero offset (install-time calibration)
+    bool _stageValid = false;
+
+    // stage = (P_abs - P_atm) / (rho * g), freshwater rho = 1000 kg/m^3.
+    // P_atm = BME280 when present, else standard atmosphere (baro unavailable).
+    void updateStage();
 
     // Helper functions
     float calculateTilt(float ax, float ay, float az);
@@ -58,6 +79,17 @@ public:
 
     // |accel|/9.81 - 1 from the last IMU sample (feeds the movement analyzer)
     float getMotionMagnitudeG() const { return _motionG; }
+
+    // --- G16/G17 accessors ---
+    uint32_t getStageMm() const { return _stageMm; }
+    bool isStageValid() const { return _stageValid; }
+    float getBaroPa() const { return _baroPa; }
+    float getHumidityPct() const { return _humidityPct; }
+    float getAirTempC() const { return _airTempC; }
+    bool isProbePresent() const { return _ms5837Initialized; }
+    bool isBaroPresent() const { return _bme280Initialized; }
+    // Install-time field zero: stage is reported relative to this datum.
+    void setStageDatumMm(uint32_t datumMm) { _stageDatumMm = datumMm; }
 
     // Physical configurations
     void setSensorHeightMm(uint32_t heightMm) { _sensorHeightMm = heightMm; }

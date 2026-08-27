@@ -22,13 +22,22 @@ constexpr uint8_t FAULT_RADIO       = 0x04; // radio init or TX failure
 constexpr uint8_t FAULT_LOW_BATTERY = 0x08; // energy at/under CRITICAL
 constexpr uint8_t FAULT_TAMPER      = 0x10; // tamper latch active (asset protection)
 constexpr uint8_t FAULT_GEOFENCE    = 0x20; // geofence breach latched
+constexpr uint8_t FAULT_PROBE       = 0x40; // MS5837 probe init/acquisition failure (G16)
+constexpr uint8_t FAULT_BARO        = 0x80; // BME280 init/acquisition failure (G17)
 
 // Packet validation bounds (reject malformed/out-of-range frames before routing)
-constexpr uint16_t MESH_MAX_HOPS = 8;            // must match mesh hop budget
+constexpr uint16_t MESH_MAX_HOPS = 5;            // flood hop budget: matches firmware runtime, simulator MAX_HOPS=5, docs/architecture.md.
+// NOTE: docs/MESH_PROTOCOL.md (target design) specifies hop_limit 1..8; raising this
+// requires a coordinated firmware+simulator change and field evidence (see CONTRADICTION_REPORT C1).
+constexpr uint8_t MESH_ADV_MAX_HOPS = 8;         // FADCR route-ADV propagation budget (sim ROUTE_ADV_MAX_HOPS=8)
 constexpr uint32_t MESH_MAX_WATER_MM = 100000;   // 100 m stage, physical bound
 constexpr int16_t  MESH_MIN_TEMP_CDEG = -4000;   // -40.00 C
 constexpr int16_t  MESH_MAX_TEMP_CDEG = 15000;   // +150.00 C
 constexpr uint16_t MESH_MAX_TILT_CDEG = 18000;   // 180.00 degrees
+
+// Security layer (mesh_security.h): base64 ciphertext||tag bound for the "ct"
+// field on encrypted data frames (inner payload <= 256 B + 16 B tag).
+constexpr size_t MESH_MAX_CT_B64 = 512;
 
 struct TelemetryData {
     // All fields default-initialized: an unset struct must never serialize
@@ -44,6 +53,9 @@ struct TelemetryData {
     bool charging = false;    // solar input > battery + diode drop
     uint8_t tamperFlags = 0;  // ap::TamperManager flags (0 = secure)
     uint8_t geoZone = 0;      // ap::GeofenceManager zone (0 inside, 1 breach, 2 unknown)
+    uint32_t stageMm = 0;     // absolute stage above install datum (mm); 0 = not measured (G16)
+    uint32_t baroPa = 0;      // atmospheric pressure (Pa); 0 = not measured (G17)
+    uint16_t humidityPct = 0; // cabin relative humidity (%); 0 = not measured (G17)
 };
 
 // Lightweight mesh command frame for asset-protection control
@@ -58,6 +70,22 @@ struct MeshPacket {
     uint16_t seq;
     uint8_t hops;
     TelemetryData telemetry;
+
+    // FADCR routing fields (firmware FADCR port; see docs/FADCR_TRACEABILITY.md).
+    // Legacy frames without these keys deserialize to the defaults below, so
+    // the wire format stays backward compatible (flood semantics).
+    std::string sender;    // immediate forwarder; "" = unset (legacy/local origin)
+    std::string nextHop;   // intended forwarder; "" = unstamped, "FLOOD" = explicit flood fallback
+    bool isAdv = false;    // FADCR route advertisement frame
+    double advCost = 0.0;  // accumulated route cost (ADV frames only)
+    bool isRetry = false;  // failover retry: keep the fixed next hop (sim is_retry)
+
+    // Mesh security (docs/MESH_SECURITY_REPORT.md). Non-empty = the telemetry
+    // payload rides as base64 ChaCha20-Poly1305 ciphertext||tag in "ct" and the
+    // flat telemetry fields are absent from the wire frame. The ciphertext is
+    // origin-stamped and travels unmodified through relays (re-serialization
+    // preserves it verbatim). Empty = legacy clear frame.
+    std::string ct;
 };
 
 class PacketManager {
@@ -74,7 +102,10 @@ public:
     // Create a mesh-encapsulated JSON packet adding routing parameters: seq and hops
     static bool serializeMesh(const MeshPacket& packet, String& jsonOut);
 
-    // Parse a mesh-encapsulated JSON packet
+    // Parse a mesh-encapsulated JSON packet. Encrypted frames ("ct" present)
+    // parse the clear routing header and stash the ciphertext in packet.ct;
+    // the caller must open it via MeshSecurityManager before trusting
+    // telemetry (no fail-open at the routing layer).
     static bool deserializeMesh(const String& jsonIn, MeshPacket& packetOut);
 
     // Validate telemetry plausibility bounds (shared by both deserializers)

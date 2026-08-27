@@ -1,5 +1,7 @@
 #include "telemetry_manager.h"
 
+#include <cstdlib>
+
 TelemetryManager::TelemetryManager() {}
 
 bool TelemetryManager::begin() {
@@ -33,6 +35,37 @@ bool TelemetryManager::begin() {
                               cfg.loraCodingRate, cfg.loraSyncWord, cfg.loraTxPower);
     if (!_radioOk) {
         Serial.println("[TelemetryManager] WARNING: LoRa init failed; continuing sensing-only (FAULT_RADIO).");
+    }
+
+    // ---- FADCR routing (firmware FADCR port; flood retained as fallback) ----
+    _loraMgr.setNodeId(cfg.nodeId);
+    _loraMgr.setFadcrEnabled(cfg.fadcrRouting);
+    _loraMgr.setGatewayRole(cfg.gatewayRole);
+    Serial.print("[TelemetryManager] FADCR routing ");
+    Serial.println(cfg.gatewayRole ? "ENABLED (gateway/sink role)." : "ENABLED.");
+
+    // ---- Adaptive LoRa link optimization (docs/LINK_ADAPTATION_REPORT.md) ----
+    _loraMgr.setLinkAdaptEnabled(cfg.linkAdapt);
+    _loraMgr.setAdaptiveSfEnabled(cfg.adaptiveSf);
+    Serial.print("[TelemetryManager] Adaptive link ");
+    Serial.print(cfg.linkAdapt ? "ENABLED" : "DISABLED");
+    Serial.print(" (SF application ");
+    Serial.print(cfg.adaptiveSf ? "ENABLED" : "GATED - single-SF RX constraint");
+    Serial.println(")");
+
+    // ---- Mesh security (ChaCha20-Poly1305 authenticated encryption) ----
+    uint8_t securityKey[MeshSecurityManager::KEY_LEN];
+    _configMgr.getSecurityKey(securityKey);
+    _loraMgr.configureSecurity(cfg.securityEnabled, securityKey, cfg.securityNetId);
+    Serial.print("[TelemetryManager] Mesh security ");
+    Serial.print(cfg.securityEnabled ? "ENABLED" : "DISABLED");
+    Serial.print(" (net ");
+    Serial.print((unsigned long)cfg.securityNetId);
+    Serial.print(", key ");
+    Serial.print(_configMgr.hasProvisionedKey() ? "provisioned" : "DEV-DEFAULT");
+    Serial.println(")");
+    if (cfg.securityEnabled && !_configMgr.hasProvisionedKey()) {
+        Serial.println("[TelemetryManager] WARNING: using the development default key - provision a network key via KEY=<64 hex> before deployment.");
     }
 
     // Set sensor physical parameters
@@ -172,6 +205,11 @@ void TelemetryManager::scheduleSleep() {
     Serial.print("[TelemetryManager] Deep sleep for ");
     Serial.print(sleepMs);
     Serial.println(" ms.");
+    // Put the E22 LoRa module into Sleep Mode (M0=1, M1=1, ~4 µA) before
+    // the ESP32 sleeps; without this the module stays in Normal Mode and the
+    // 30 uA / 32 mAh/day power budget is invalid.
+    // Wake is a cold boot: LoRaManager::begin() re-initializes the module.
+    if (_radioOk) _loraMgr.sleep();
     _powerMgr.enterDeepSleep(sleepMs);
     // On ESP32 esp_deep_sleep_start() never returns; wake is a fresh boot.
     // On native builds this returns and the loop continues (test mode).
@@ -196,10 +234,21 @@ void TelemetryManager::handleIncomingPackets() {
         Serial.println(incomingPayload);
 
         // Asset-protection command frames are consumed locally, never routed.
+        // With mesh security enabled, commands ride as {"tgt","nonce","ct"}
+        // envelopes (no fail-open: clear commands are rejected); otherwise the
+        // legacy clear command codec applies.
         CommandPacket cmdPkt;
-        if (_apEnabled && PacketManager::deserializeCommand(incomingPayload, cmdPkt)) {
-            handleCommand(incomingPayload, rssi, snr);
-            continue;
+        if (_apEnabled) {
+            const bool opened = _loraMgr.tryOpenCommand(incomingPayload.c_str(), cmdPkt);
+            if (opened) {
+                handleCommand(cmdPkt);
+                continue;
+            }
+            if (!_loraMgr.securityEnabled() &&
+                PacketManager::deserializeCommand(incomingPayload, cmdPkt)) {
+                handleCommand(cmdPkt);
+                continue;
+            }
         }
 
         String forwardPayload;
@@ -290,6 +339,12 @@ void TelemetryManager::collectAndSend(bool forceTx) {
     data.solarMv = (uint16_t)(_powerMgr.getSolarVoltage() * 1000.0f);
     data.charging = _powerMgr.isCharging();
 
+    // G16/G17 stage + environment. 0 + FAULT_PROBE / FAULT_BARO when absent,
+    // so a gateway can distinguish "not measured" from a real zero stage.
+    data.stageMm = _sensorMgr.getStageMm();
+    data.baroPa = (uint32_t)_sensorMgr.getBaroPa();
+    data.humidityPct = (uint16_t)_sensorMgr.getHumidityPct();
+
     if (!sensorOk) {
         Serial.println("[TelemetryManager] SENSOR_ERROR: transmitting fault-flagged telemetry (not fabricated data).");
     }
@@ -309,6 +364,13 @@ void TelemetryManager::collectAndSend(bool forceTx) {
         Serial.println("[TelemetryManager] ENERGY: transmission skipped (level below CONSERVE).");
         _powerMgr.setPeripheralPower(false);
         return;
+    }
+
+    // Gateway role: originate ROUTE_ADVs every 10 min (simulator
+    // ROUTE_ADV_PERIOD_MS); routers learn routes and rebroadcast.
+    if (cfg.gatewayRole && cfg.fadcrRouting && _radioOk
+            && (millis() - _lastAdvMs >= LoRaManager::ROUTE_ADV_PERIOD_MS)) {
+        if (_loraMgr.sendRouteAdv()) _lastAdvMs = millis();
     }
 
     if (_radioOk && _loraMgr.sendTelemetryMesh(data)) {
@@ -379,6 +441,25 @@ void TelemetryManager::applySerialCommand(const String& line) {
     else if (key == "SIM")    ok = _configMgr.setSimulatedMode(val == "1" || val == "TRUE" || val == "ON");
     else if (key == "AP")     ok = _configMgr.setAssetProtection(val == "1" || val == "TRUE" || val == "ON");
     else if (key == "ENC")    ok = _configMgr.setEnclosureSwitchFitted(val == "1" || val == "TRUE" || val == "ON");
+    else if (key == "FAD")    ok = _configMgr.setFadcrRouting(val == "1" || val == "TRUE" || val == "ON");
+    else if (key == "GW")     ok = _configMgr.setGatewayRole(val == "1" || val == "TRUE" || val == "ON");
+    else if (key == "AD")     ok = _configMgr.setLinkAdapt(val == "1" || val == "TRUE" || val == "ON");
+    else if (key == "ASF")    ok = _configMgr.setAdaptiveSf(val == "1" || val == "TRUE" || val == "ON");
+    else if (key == "SEC")    ok = _configMgr.setSecurityEnabled(val == "1" || val == "TRUE" || val == "ON");
+    else if (key == "NET") {
+        const uint32_t net = (uint32_t)strtoul(val.c_str(), nullptr, 0);
+        ok = _configMgr.setSecurityNetId(net);
+    } else if (key == "KEY") {
+        ok = _configMgr.setSecurityKeyHex(val.c_str());
+        if (ok) {
+            // Apply immediately: re-key the live security manager.
+            uint8_t k[MeshSecurityManager::KEY_LEN];
+            _configMgr.getSecurityKey(k);
+            _loraMgr.configureSecurity(_configMgr.getConfig().securityEnabled, k,
+                                       _configMgr.getConfig().securityNetId);
+            Serial.println("[Provisioning] Security key updated and applied.");
+        }
+    }
     else if (key == "RAD")    ok = _configMgr.setGeofenceRadiusM((uint32_t)val.toInt());
     else if (key == "POS") {
         double la = 0.0, lo = 0.0;
@@ -409,6 +490,7 @@ void TelemetryManager::applySerialCommand(const String& line) {
 bool TelemetryManager::readEnclosureSwitch() const {
 #if defined(TARGET_ESP32)
     // LOW = lid closed (input pull-up). Only sampled when the switch is fitted.
+    if (HAL::ENCLOSURE_SWITCH < 0) return true; // pin not assigned in V1 hardware
     return digitalRead(HAL::ENCLOSURE_SWITCH) == LOW;
 #else
     return true; // native: assume lid closed
@@ -440,11 +522,7 @@ void TelemetryManager::checkGeofence(uint32_t nowMs) {
     _geofenceMgr.feedPosition(pos);
 }
 
-void TelemetryManager::handleCommand(const String& payload, float rssi, float snr) {
-    (void)rssi;
-    (void)snr;
-    CommandPacket cmd;
-    if (!PacketManager::deserializeCommand(payload, cmd)) return;
+void TelemetryManager::handleCommand(const CommandPacket& cmd) {
     const NodeConfig& cfg = _configMgr.getConfig();
     if (cmd.nodeId != cfg.nodeId && cmd.nodeId != "*") return;
     Serial.print("[AssetProtection] Command received: ");
@@ -530,6 +608,13 @@ void TelemetryManager::printConfigStatus() {
     Serial.print("batteryV=");    Serial.println(_powerMgr.getBatteryVoltage());
     Serial.print("batteryPct=");  Serial.println((int)_powerMgr.getBatteryPercentage());
     Serial.print("energy=");      Serial.println((int)_powerMgr.getEnergyLevel());
+    Serial.print("fadcr=");      Serial.println(cfg.fadcrRouting ? 1 : 0);
+    Serial.print("gateway=");    Serial.println(cfg.gatewayRole ? 1 : 0);
+    Serial.print("sec=");        Serial.println(cfg.securityEnabled ? 1 : 0);
+    Serial.print("net=");        Serial.println(cfg.securityNetId);
+    Serial.print("key=");        Serial.println(_configMgr.hasProvisionedKey() ? "provisioned" : "DEV-DEFAULT");
+    Serial.print("secAuthFails="); Serial.println((unsigned long)_loraMgr.security().authFailures());
+    Serial.print("secReplayRej="); Serial.println((unsigned long)_loraMgr.security().replayRejects());
     Serial.println("---");
 #endif
 }

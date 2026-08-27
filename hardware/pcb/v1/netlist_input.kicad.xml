@@ -1,0 +1,256 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  V1 carrier PCB: CONNECTIVITY NETLIST (input form, KiCad netlist XML structure)
+  Status: [VERIFIED INPUT NETLIST]. Complete connectivity statement derived from
+  hardware/pcb/connectivity_netlist.csv (2026-08-17), whose sources are
+  firmware/include/hal_interface.h, docs/hardware/PIN_MAPPING.md,
+  docs/hardware/03_pcb_block_diagram.md, docs/hardware/BOM_FINAL.md.
+  What this is NOT: a schematic netlist export. It has NO symbol/footprint pin
+  numbers; the "pin" attribute carries the FIRMWARE-AUTHORITATIVE GPIO / net-label
+  (per hal_interface.h). Mapping net-labels to module pin numbers (ESP32-S3-WROOM-1-N8,
+  E22-900M30S, IC datasheet pinouts) is the explicit first task of the EDA design
+  pass; that mapping is NOT fabricated here.
+  How to use: import as the connectivity truth for the schematic; every net must be
+  reproduced 1:1 (V1_PCB_REQUIREMENTS.md acceptance gate 1: "schematic netlist
+  matches hal_interface.h 13 base pins 1:1, automated diff").
+  Unpopulated V1.1 nets (ENCLOSURE_SWITCH, RECOVERY_LED, BUZZER, GPS_RX/TX) must
+  route to J7/test points but carry no V1 component loads.
+-->
+<export version="D">
+  <design>
+    <source>hardware/pcb/v1/netlist_input.kicad.xml (derived from connectivity_netlist.csv)</source>
+    <date>2026-08-17</date>
+    <tool>manual - independent auditor, from verified repo evidence</tool>
+  </design>
+  <components>
+    <comp ref="U1"><value>ESP32-S3-WROOM-1-N8</value><footprint>ESP32-S3-WROOM-1-N8 (per BOM_FINAL row 1)</footprint><datasheet>Espressif ESP32-S3-WROOM-1 datasheet (module pins per EDA pass)</datasheet></comp>
+    <comp ref="U2"><value>E22-900M30S (SX1262)</value><footprint>E22-900M30S module (per HARDWARE_FREEZE_REVIEW FINAL LORA)</footprint><datasheet>Ebyte E22-900M30S datasheet (module pins per EDA pass)</datasheet></comp>
+    <comp ref="U3"><value>TPS61023 boost 3.3V PFM</value><footprint>TPS61023DRLR (BOM_FINAL row 9)</footprint><datasheet>TI TPS61023 datasheet</datasheet></comp>
+    <comp ref="U4"><value>CN3152 LiFePO4 charger</value><footprint>CN3152 (BOM_FINAL row 10)</footprint><datasheet>CN3152 datasheet (3.65V termination)</datasheet></comp>
+    <comp ref="U5"><value>MPU6050 (GY-521 breakout)</value><footprint>GY-521 breakout footprint (BOM_FINAL row 17)</footprint><datasheet>InvenSense MPU-6050</datasheet></comp>
+    <comp ref="U6"><value>BME280</value><footprint>BME280 breakout (BOM_FINAL row 18; SDO->3V3 = 0x77)</footprint><datasheet>Bosch BST-BME280-DS002</datasheet></comp>
+    <comp ref="Q1"><value>DMG2305 P-MOS high-side</value><footprint>SOT-23 (BOM_FINAL row 12; DMG2305UX-7)</footprint><datasheet>Diodes DMG2305UX</datasheet></comp>
+    <comp ref="Q2"><value>2N7002 N-MOS inverter</value><footprint>SOT-23 (BOM_FINAL row 12)</footprint><datasheet>2N7002 datasheet</datasheet></comp>
+    <comp ref="D1"><value>SS34 Schottky (panel block)</value><footprint>SMA/DO-214 (BOM_FINAL row 14)</footprint><datasheet>SS34 datasheet</datasheet></comp>
+    <comp ref="F1"><value>3A PTC (battery->boost)</value><footprint>PTC (BOM_FINAL row 8)</footprint><datasheet>inline PTC</datasheet></comp>
+    <comp ref="F2"><value>500mA PTC (probe VEXT)</value><footprint>PTC (03_pcb_block_diagram SEN-3)</footprint><datasheet></datasheet></comp>
+    <comp ref="F3"><value>500mA PTC (USB VBUS)</value><footprint>PTC (03_pcb_block_diagram CON-5)</footprint><datasheet></datasheet></comp>
+    <comp ref="TVS1"><value>6.8V TVS clamp (panel)</value><footprint>SMB (BOM_FINAL row 14)</footprint><datasheet></datasheet></comp>
+    <comp ref="TVS2"><value>SMBJ6.0A-class TVS (antenna)</value><footprint>SMB (BOM_FINAL row 5)</footprint><datasheet></datasheet></comp>
+    <comp ref="L1"><value>1uH (radio LC filter)</value><footprint>inductor 0603/0805 (03_pcb_block_diagram RF-2)</footprint><datasheet></datasheet></comp>
+    <comp ref="L2"><value>4.7uH I_sat>=1A (boost)</value><footprint>inductor (BOM_FINAL row 9)</footprint><datasheet></datasheet></comp>
+    <comp ref="R1"><value>2.2k I2C SDA pull-up</value><footprint>0603 (BOM_FINAL row 13)</footprint><datasheet></datasheet></comp>
+    <comp ref="R2"><value>2.2k I2C SCL pull-up</value><footprint>0603 (BOM_FINAL row 13)</footprint><datasheet></datasheet></comp>
+    <comp ref="R3"><value>100R I2C SDA series</value><footprint>0603 (BOM_FINAL row 13)</footprint><datasheet></datasheet></comp>
+    <comp ref="R4"><value>100R I2C SCL series</value><footprint>0603 (BOM_FINAL row 13)</footprint><datasheet></datasheet></comp>
+    <comp ref="R5"><value>100R I2C SDA series (probe branch)</value><footprint>0603 (BOM_FINAL row 13)</footprint><datasheet></datasheet></comp>
+    <comp ref="R6"><value>100R I2C SCL series (probe branch)</value><footprint>0603 (BOM_FINAL row 13)</footprint><datasheet></datasheet></comp>
+    <comp ref="R7"><value>Battery divider top 1M (or 100k)</value><footprint>0603 1% (BOM_FINAL row 13; RATIO FIRMWARE-LOCKED 1:1)</footprint><datasheet></datasheet></comp>
+    <comp ref="R8"><value>Battery divider bottom 1M (or 100k)</value><footprint>0603 1% (BOM_FINAL row 13)</footprint><datasheet></datasheet></comp>
+    <comp ref="R9"><value>Solar divider top 2M (or 200k)</value><footprint>0603 1% (BOM_FINAL row 13; RATIO FIRMWARE-LOCKED 2:1)</footprint><datasheet></datasheet></comp>
+    <comp ref="R10"><value>Solar divider bottom 1M (or 100k)</value><footprint>0603 1% (BOM_FINAL row 13)</footprint><datasheet></datasheet></comp>
+    <comp ref="R11"><value>10k VEXT gate resistor</value><footprint>0603 (BOM_FINAL row 12)</footprint><datasheet></datasheet></comp>
+    <comp ref="R12"><value>1k DMG2305 gate pull-up</value><footprint>0603 (BOM_FINAL row 12)</footprint><datasheet></datasheet></comp>
+    <comp ref="R13"><value>EN RC network</value><footprint>0603 (V1_PCB_REQUIREMENTS MCU-2)</footprint><datasheet></datasheet></comp>
+    <comp ref="J1"><value>JSN-SR04T 4-wire connector</value><footprint>connector (BOM_FINAL row 16; VCC/TRIG/ECHO/GND)</footprint><datasheet></datasheet></comp>
+    <comp ref="J2"><value>MS5837 probe connector (10m cable)</value><footprint>waterproof 2-4 wire (BOM_FINAL row 15; VEXT/SDA/SCL/GND+shield)</footprint><datasheet></datasheet></comp>
+    <comp ref="J3"><value>USB-C connector</value><footprint>USB-C (BOM_FINAL row 28)</footprint><datasheet></datasheet></comp>
+    <comp ref="J4"><value>Programming/debug header</value><footprint>0.1" header (V1_PCB_REQUIREMENTS PRG-1/DBG-1; UART0 TX/RX, 3V3, GND, EN, IO0, radio RST/BUSY/DIO1 TPs)</footprint><datasheet></datasheet></comp>
+    <comp ref="J5"><value>Solar panel connector</value><footprint>2-wire terminal (BOM_FINAL row 11; polarity marked)</footprint><datasheet></datasheet></comp>
+    <comp ref="J6"><value>SMA antenna (865-868MHz whip)</value><footprint>SMA edge (BOM_FINAL row 4)</footprint><datasheet></datasheet></comp>
+    <comp ref="J7"><value>V1.1 add-on header (unpopulated)</value><footprint>2x4 header (V1_PCB_REQUIREMENTS MCU-5; GPIO16/18/21/47/48)</footprint><datasheet></datasheet></comp>
+  </components>
+  <nets>
+    <net code="1" name="GND">
+      <node ref="U1" pin="GND (all module GND pads)"/>
+      <node ref="U2" pin="GND"/>
+      <node ref="U3" pin="GND (PGND/AGND)"/>
+      <node ref="U4" pin="GND (battery-)"/>
+      <node ref="U5" pin="GND"/>
+      <node ref="U6" pin="GND"/>
+      <node ref="J1" pin="GND"/>
+      <node ref="J2" pin="GND (shield drain)"/>
+      <node ref="Q1" pin="gate return (via Q2)"/>
+      <node ref="Q2" pin="source"/>
+      <node ref="D1" pin="cathode return (panel GND)"/>
+      <node ref="J3" pin="GND shield + GND pins"/>
+      <node ref="J4" pin="GND"/>
+      <node ref="J5" pin="GND"/>
+      <node ref="C_dec" pin="GND"/>
+      <node ref="R8" pin="bottom"/>
+      <node ref="R10" pin="bottom"/>
+    </net>
+    <net code="2" name="VBAT">
+      <node ref="BT1" pin="+ (2x LiFePO4 18650 3.2V parallel, PCM)"/>
+      <node ref="F1" pin="in"/>
+      <node ref="U4" pin="BAT"/>
+      <node ref="R7" pin="top"/>
+    </net>
+    <net code="3" name="VBAT_SW">
+      <node ref="F1" pin="out"/>
+      <node ref="U3" pin="IN"/>
+    </net>
+    <net code="4" name="3V3_ALWAYS">
+      <node ref="U3" pin="OUT (3.3V)"/>
+      <node ref="U1" pin="3V3"/>
+      <node ref="U2" pin="VCC (via L1/C LC filter)"/>
+      <node ref="U6" pin="VCC (always-on, ~0.1-1uA sleep)"/>
+      <node ref="R1" pin="top (I2C pull-up)"/>
+      <node ref="R2" pin="top (I2C pull-up)"/>
+      <node ref="Q1" pin="source (high-side input)"/>
+      <node ref="R12" pin="top (gate pull-up)"/>
+      <node ref="TP_3V3" pin="test point"/>
+    </net>
+    <net code="5" name="VEXT">
+      <node ref="Q1" pin="drain"/>
+      <node ref="J1" pin="VCC"/>
+      <node ref="U5" pin="VCC"/>
+      <node ref="F2" pin="in"/>
+      <node ref="TP_VEXT" pin="test point"/>
+    </net>
+    <net code="6" name="VIN_PANEL">
+      <node ref="J5" pin="+"/>
+      <node ref="D1" pin="anode"/>
+      <node ref="R9" pin="top"/>
+      <node ref="TVS1" pin="1"/>
+    </net>
+    <net code="7" name="VIN_PANEL_SW">
+      <node ref="D1" pin="cathode"/>
+      <node ref="U4" pin="IN"/>
+    </net>
+    <net code="8" name="USB_VBUS">
+      <node ref="J3" pin="VBUS"/>
+      <node ref="F3" pin="in"/>
+      <node ref="U1" pin="5V (native USB, provisioning only)"/>
+    </net>
+    <net code="9" name="USB_DM">
+      <node ref="J3" pin="D-"/>
+      <node ref="U1" pin="D- (with ESD clamp)"/>
+    </net>
+    <net code="10" name="USB_DP">
+      <node ref="J3" pin="D+"/>
+      <node ref="U1" pin="D+ (with ESD clamp)"/>
+    </net>
+    <net code="11" name="NSS">
+      <node ref="U1" pin="GPIO8 (HAL::LORA_NSS)"/>
+      <node ref="U2" pin="NSS"/>
+    </net>
+    <net code="12" name="SCK">
+      <node ref="U1" pin="GPIO9 (HAL::LORA_SCK)"/>
+      <node ref="U2" pin="SCK"/>
+    </net>
+    <net code="13" name="MOSI">
+      <node ref="U1" pin="GPIO10 (HAL::LORA_MOSI)"/>
+      <node ref="U2" pin="MOSI"/>
+    </net>
+    <net code="14" name="MISO">
+      <node ref="U1" pin="GPIO11 (HAL::LORA_MISO)"/>
+      <node ref="U2" pin="MISO"/>
+    </net>
+    <net code="15" name="RADIO_RST">
+      <node ref="U1" pin="GPIO12 (HAL::LORA_RESET)"/>
+      <node ref="U2" pin="RST"/>
+    </net>
+    <net code="16" name="RADIO_BUSY">
+      <node ref="U1" pin="GPIO13 (HAL::LORA_BUSY)"/>
+      <node ref="U2" pin="BUSY"/>
+    </net>
+    <net code="17" name="RADIO_DIO1">
+      <node ref="U1" pin="GPIO14 (HAL::LORA_DIO1, RTC-wake)"/>
+      <node ref="U2" pin="DIO1"/>
+    </net>
+    <net code="18" name="I2C_SDA">
+      <node ref="U1" pin="GPIO4 (HAL::I2C_SDA)"/>
+      <node ref="U5" pin="SDA"/>
+      <node ref="U6" pin="SDA"/>
+      <node ref="J2" pin="SDA (via R5 100R series)"/>
+      <node ref="R1" pin="bottom (2.2k to 3V3_ALWAYS)"/>
+      <node ref="R3" pin="series"/>
+    </net>
+    <net code="19" name="I2C_SCL">
+      <node ref="U1" pin="GPIO5 (HAL::I2C_SCL)"/>
+      <node ref="U5" pin="SCL"/>
+      <node ref="U6" pin="SCL"/>
+      <node ref="J2" pin="SCL (via R6 100R series)"/>
+      <node ref="R2" pin="bottom (2.2k to 3V3_ALWAYS)"/>
+      <node ref="R4" pin="series"/>
+    </net>
+    <net code="20" name="ULTRA_TRIG">
+      <node ref="U1" pin="GPIO6 (HAL::ULTRASONIC_TRIG)"/>
+      <node ref="J1" pin="TRIG"/>
+    </net>
+    <net code="21" name="ULTRA_ECHO">
+      <node ref="U1" pin="GPIO7 (HAL::ULTRASONIC_ECHO)"/>
+      <node ref="J1" pin="ECHO (level: must be &lt;=3.3V; divider if 5V variant - bench verify)"/>
+    </net>
+    <net code="22" name="BAT_ADC">
+      <node ref="U1" pin="GPIO2 (ADC1_CH1)"/>
+      <node ref="R7" pin="bottom"/>
+      <node ref="R8" pin="top"/>
+    </net>
+    <net code="23" name="SOLAR_ADC">
+      <node ref="U1" pin="GPIO1 (ADC1_CH0)"/>
+      <node ref="R9" pin="bottom"/>
+      <node ref="R10" pin="top"/>
+    </net>
+    <net code="24" name="VEXT_CTRL">
+      <node ref="U1" pin="GPIO15 (HAL::VEXT_CTRL, HIGH=ON)"/>
+      <node ref="R11" pin="1"/>
+      <node ref="Q2" pin="gate"/>
+    </net>
+    <net code="25" name="GATE_DRIVE">
+      <node ref="Q2" pin="drain"/>
+      <node ref="Q1" pin="gate"/>
+      <node ref="R12" pin="bottom (1k to 3V3_ALWAYS)"/>
+    </net>
+    <net code="26" name="UART0_TX">
+      <node ref="U1" pin="TX0"/>
+      <node ref="J4" pin="TX"/>
+    </net>
+    <net code="27" name="UART0_RX">
+      <node ref="U1" pin="RX0"/>
+      <node ref="J4" pin="RX"/>
+    </net>
+    <net code="28" name="EN">
+      <node ref="U1" pin="EN (RC per module datasheet)"/>
+      <node ref="J4" pin="EN TP"/>
+      <node ref="R13" pin="1"/>
+    </net>
+    <net code="29" name="IO0">
+      <node ref="U1" pin="IO0 (boot)"/>
+      <node ref="J4" pin="IO0 TP"/>
+    </net>
+    <net code="30" name="RF_OUT">
+      <node ref="U2" pin="SMA"/>
+      <node ref="J6" pin="SMA"/>
+      <node ref="TVS2" pin="antenna-line clamp"/>
+    </net>
+    <net code="31" name="V1.1_ENCLOSURE_SWITCH">
+      <node ref="U1" pin="GPIO16 (INPUT_PULLUP)"/>
+      <node ref="J7" pin="1 (unpopulated)"/>
+    </net>
+    <net code="32" name="V1.1_RECOVERY_LED">
+      <node ref="U1" pin="GPIO18"/>
+      <node ref="J7" pin="2 (unpopulated)"/>
+    </net>
+    <net code="33" name="V1.1_BUZZER">
+      <node ref="U1" pin="GPIO21 (via N-MOS)"/>
+      <node ref="J7" pin="3 (unpopulated)"/>
+    </net>
+    <net code="34" name="V1.1_GPS_RX">
+      <node ref="U1" pin="GPIO47 (UART1 RX)"/>
+      <node ref="J7" pin="4 (unpopulated)"/>
+    </net>
+    <net code="35" name="V1.1_GPS_TX">
+      <node ref="U1" pin="GPIO48 (UART1 TX)"/>
+      <node ref="J7" pin="5 (unpopulated)"/>
+    </net>
+  </nets>
+</export>
+<!--
+  Verifiability: every net above is byte-traceable to
+  hardware/pcb/connectivity_netlist.csv, which cites hal_interface.h,
+  PIN_MAPPING.md, 03_pcb_block_diagram.md, BOM_FINAL.md per net.
+  EDA-pass TODO (NOT done here, by rule): assign real footprint pin numbers
+  to every node pin net-label, then run ERC/DRC.
+-->

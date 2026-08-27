@@ -6,6 +6,8 @@ import time
 from typing import Dict, List, Optional, Tuple, Any
 
 from fadcr import FadcrRouter, demo as fadcr_demo
+from link_adaptation import (LinkAdaptationEngine, LinkMetrics,
+                             Mode as AdapMode, airtime_ms)
 
 # ==============================================================================
 # Simulation Configurations
@@ -16,8 +18,9 @@ MIN_BACKOFF_MS = 100        # Minimum CSMA backoff
 MAX_BACKOFF_MS = 500        # Maximum CSMA backoff
 MAX_HOPS = 5                # Hop routing limit
 
-# FADCR routing (Phase 1 plumbing: mode option only; route-aware forwarding
-# lands in a later phase per docs/FADCR_FORWARDING_INTEGRATION_PLAN.md)
+# FADCR routing (Phase 3: mode option + gateway ADV origination + route
+# learning + route-aware data forwarding with failover and flood fallback,
+# per docs/FADCR_FORWARDING_INTEGRATION_PLAN.md)
 ROUTE_ADV_PERIOD_MS = 600000   # gateway route-advertisement period (10 min, MESH_PROTOCOL §3)
 ROUTE_ADV_MAX_HOPS = 8         # advertisement propagation hop budget
 FLOOD_TAG = "FLOOD"            # explicit flood-fallback marker on packets
@@ -57,7 +60,8 @@ REPORT_INTERVAL_MS = 300000  # 5 min report cadence (matches firmware default)
 class Packet:
     def __init__(self, origin: str, sender: str, seq: int, hops: int,
                  water: int, battery: int, alarm: bool = False,
-                 next_hop: Optional[str] = None, is_adv: bool = False):
+                 next_hop: Optional[str] = None, is_adv: bool = False,
+                 adv_cost: float = 0.0):
         self.origin = origin
         self.sender = sender
         self.seq = seq
@@ -67,6 +71,7 @@ class Packet:
         self.alarm = alarm
         self.next_hop = next_hop      # intended forwarder; None = broadcast/flood
         self.is_adv = is_adv          # True = FADCR route advertisement frame
+        self.adv_cost = adv_cost      # accumulated route cost (ADV frames only)
 
     def to_dict(self) -> Dict[str, Any]:
         d = {
@@ -79,6 +84,8 @@ class Packet:
         }
         if self.next_hop is not None:
             d["next_hop"] = self.next_hop
+        if self.is_adv:
+            d["adv_cost"] = round(self.adv_cost, 3)
         return d
 
     def copy(self):
@@ -86,6 +93,7 @@ class Packet:
                    self.water, self.battery, self.alarm)
         p.next_hop = self.next_hop
         p.is_adv = self.is_adv
+        p.adv_cost = self.adv_cost
         return p
 
 
@@ -107,6 +115,18 @@ class SimNode:
         self.rng = rng if rng is not None else random.Random()
         # FADCR route state (used by sustained scenario for route-aware delivery)
         self.router = FadcrRouter(node_id, self.rng)
+        # Link adaptation (simulation/link_adaptation.py): per-node radio
+        # operating point + engine state. Starts at the firmware defaults
+        # (SF9, +20 dBm). The twin's channel model (calculate_p_drop) is
+        # distance-only and deliberately unchanged: adaptation here drives the
+        # DECISION mechanism and airtime accounting; the RF benefit of a
+        # higher SF is a bench/field item (see docs/LINK_ADAPTATION_REPORT.md).
+        self.sf = 9
+        self.tx_power_dbm = 20
+        self.adapt = LinkAdaptationEngine()
+        self.link_retries = {}   # per-link failure tally (feeds the retry metric)
+        self.airtime_total_ms = 0.0
+        self.sf_tx_count = {7: 0, 9: 0, 12: 0}
 
     def distance_to(self, other: 'SimNode') -> float:
         return math.sqrt((self.x - other.x) ** 2 + (self.y - other.y) ** 2)
@@ -139,7 +159,7 @@ class SimNode:
 # ==============================================================================
 class MeshSimulator:
     def __init__(self, seed: int = 42, layout: Optional[List[Tuple]] = None,
-                 routing: str = "flood"):
+                 routing: str = "flood", adaptive_link: bool = True):
         if routing not in ("flood", "fadcr"):
             raise ValueError(f"routing must be 'flood' or 'fadcr', got {routing!r}")
         self.rng = random.Random(seed)
@@ -155,12 +175,20 @@ class MeshSimulator:
         self.failure_p_c = NODE_FAIL_P_CYCLE
         self.flood_active_until_ms = 0
         self.cycle_count = 0
-        # FADCR forwarding mode. Phase 1: plumbing only — "fadcr" behaves
-        # identically to "flood" until route-aware forwarding is implemented.
+        # FADCR forwarding mode. Phase 3: "fadcr" originates ROUTE_ADVs,
+        # learns routes, and forwards data via directed next hops (one
+        # forwarder per packet), failing over and flooding only as fallback.
         self.routing = routing
+        self.adaptive_link = adaptive_link
         self.failovers = 0
         self.flood_fallbacks = 0
-        self.adv_count = 0
+        self.adv_count = 0          # ADV frames transmitted (originated + rebroadcast)
+        self.data_tx_count = 0      # data frames transmitted (both modes)
+        self.total_airtime_ms = 0.0  # model-computed airtime (Semtech formula)
+        self.sf_tx_count = {7: 0, 9: 0, 12: 0}
+        self.adaptation_changes = 0
+        self._gateway_ids = [nid for nid, n in self.nodes.items()
+                             if n.role == ROLE_GATEWAY]
 
     # -- event plumbing ------------------------------------------------------
     def add_event(self, time_ms: float, event_type: str, data: Dict[str, Any]):
@@ -214,13 +242,21 @@ class MeshSimulator:
         depletion or random failure. Returns a metrics dict.
 
         routing: 'flood' (default) or 'fadcr'. None inherits the constructor
-        mode. Phase 1: both modes currently forward by flooding; 'fadcr' only
-        records the mode for metrics."""
+        mode. Phase 3: flood mode is unchanged (broadcast re-forwarding);
+        'fadcr' additionally originates gateway ROUTE_ADVs, learns routes,
+        forwards data via directed next hops, fails over to the next-best
+        route, and falls back to flooding when no route exists."""
         if routing is not None:
             if routing not in ("flood", "fadcr"):
                 raise ValueError(f"routing must be 'flood' or 'fadcr', got {routing!r}")
             self.routing = routing
         self.flood_active_until_ms = report_interval_ms * int(cycles * flood_fraction)
+
+        # FADCR Phase 2: gateways originate a ROUTE_ADV at t=0 and every
+        # ROUTE_ADV_PERIOD_MS thereafter; routers learn routes and rebroadcast
+        # via handle_route_adv. Flood mode schedules nothing (unchanged).
+        if self.routing == "fadcr":
+            self.schedule_route_advs(cycles, report_interval_ms)
 
         for cycle in range(cycles):
             self.cycle_count = cycle
@@ -279,6 +315,112 @@ class MeshSimulator:
 
         return self.compute_metrics(cycles)
 
+    # -- FADCR Phase 2: route advertisements ---------------------------------
+    def schedule_route_advs(self, cycles: int, report_interval_ms: int) -> None:
+        """FADCR: gateways originate a ROUTE_ADV at t=0 and every
+        ROUTE_ADV_PERIOD_MS (MESH_PROTOCOL §3). ADVs propagate by broadcast;
+        routers learn routes and rebroadcast in handle_route_adv. Data
+        forwarding is NOT route-aware yet (Phase 3+).
+        """
+        horizon = cycles * report_interval_ms
+        for gw_node in (n for n in self.nodes.values() if n.role == ROLE_GATEWAY):
+            t = 0
+            while t < horizon:
+                adv = Packet(gw_node.node_id, gw_node.node_id, gw_node.adv_seq,
+                             0, 0, 0, is_adv=True, adv_cost=0.0)
+                gw_node.adv_seq += 1
+                self.add_event(t, "TX_START",
+                               {"node_id": gw_node.node_id, "packet": adv})
+                t += ROUTE_ADV_PERIOD_MS
+
+    def handle_route_adv(self, rx_node: SimNode, packet: Packet) -> None:
+        """FADCR Phase 2: learn a route from an advertisement and rebroadcast
+        it once (jittered backoff, hop budget ROUTE_ADV_MAX_HOPS, dedup by
+        (origin, adv_seq)). Route learning happens on every copy so multiple
+        paths are learned; rebroadcast is one per advertisement origination.
+
+        ADV cost accumulation (per MESH_PROTOCOL §3 / fadcr.py learn_route):
+        local_cost = advertised accumulated cost + this node's link ETX to the
+        sender; the accumulated cost travels with the rebroadcast.
+        """
+        if rx_node.role == ROLE_GATEWAY:
+            return  # sinks never learn routes or re-advertise
+        sender = packet.sender
+        # Passive link-quality data: an ADV copy that survived the channel is
+        # a successful observation of the sender's link (FADCR Phase 3).
+        rx_node.router.observe_link(sender, True)
+        # link() creates the LinkQuality optimistically (p_success=1.0 -> ETX
+        # 1.0) for a first-seen neighbor, per the plan's cold-start mitigation.
+        local_cost = packet.adv_cost + rx_node.router.link(sender).etx()
+        rx_node.router.learn_route(
+            gateway=packet.origin,
+            next_hop=sender,
+            link_etx=local_cost,
+            now_s=self.current_time_ms / 1000.0,
+            hop_count=packet.hops + 1)
+
+        # Rebroadcast each advertisement origination at most once (loop guard).
+        key = (packet.origin, packet.seq)
+        if key in rx_node.seen_cache:
+            return
+        rx_node.seen_cache.add(key)
+        if packet.hops >= ROUTE_ADV_MAX_HOPS:
+            return
+
+        backoff = self.rng.randint(MIN_BACKOFF_MS, MAX_BACKOFF_MS)
+        adv = packet.copy()
+        adv.sender = rx_node.node_id
+        adv.hops += 1
+        adv.adv_cost = local_cost
+        self.add_event(self.current_time_ms + backoff, "TX_START",
+                       {"node_id": rx_node.node_id, "packet": adv})
+
+    # -- FADCR Phase 3: route-aware forwarding + failover --------------------
+    def choose_next_hop(self, node: SimNode) -> str:
+        """FADCR: best learned route toward the gateway; FLOOD_TAG if none.
+
+        select_route already skips expired routes and routes whose next hop is
+        dead, so a stale primary naturally fails over to the next-best entry
+        at selection time. Returns FLOOD_TAG (counted as a flood fallback)
+        when no viable route exists.
+        """
+        if not self._gateway_ids:
+            return FLOOD_TAG
+        gateway = self._gateway_ids[0]
+        now_s = self.current_time_ms / 1000.0
+        alive = [nid for nid, n in self.nodes.items() if n.alive]
+        route = node.router.select_route(gateway, now_s, alive)
+        if route is not None:
+            return route.next_hop
+        self.flood_fallbacks += 1
+        return FLOOD_TAG
+
+    def _failover_retry(self, node: SimNode, packet: Packet, failed_hop: str) -> None:
+        """FADCR: retry a failed directed transmission once.
+
+        Called from handle_tx_done when the intended next hop missed the frame
+        (distance loss). Chooses the next-best cached route excluding the
+        failed hop; with no backup, falls back to flooding (FLOOD_TAG). The
+        retry carries is_retry=True so handle_tx_start keeps its fixed next
+        hop, and handle_tx_done will not retry the retry (one retry per hop).
+        """
+        if not self._gateway_ids:
+            return
+        gateway = self._gateway_ids[0]
+        now_s = self.current_time_ms / 1000.0
+        alive = [nid for nid, n in self.nodes.items() if n.alive]
+        backup = node.router.failover(gateway, now_s, alive, current_hop=failed_hop)
+        retry = packet.copy()
+        if backup is not None:
+            self.failovers += 1
+            retry.next_hop = backup.next_hop
+        else:
+            self.flood_fallbacks += 1
+            retry.next_hop = FLOOD_TAG
+        self.add_event(self.current_time_ms + self.rng.randint(MIN_BACKOFF_MS, MAX_BACKOFF_MS),
+                       "TX_START", {"node_id": node.node_id, "packet": retry,
+                                     "is_retry": True})
+
     def battery_pct(self, node: SimNode) -> int:
         return int(max(0.0, min(100.0, node.energy_mah / NODE_BATTERY_MAH * 100.0)))
 
@@ -308,6 +450,15 @@ class MeshSimulator:
             "failovers": self.failovers,
             "flood_fallbacks": self.flood_fallbacks,
             "adv_count": self.adv_count,
+            "data_tx_count": self.data_tx_count,
+            "adaptive_link": self.adaptive_link,
+            "total_airtime_ms": round(self.total_airtime_ms, 3),
+            "sf_tx_count": self.sf_tx_count,
+            "adaptation_changes": self.adaptation_changes,
+            "routes_learned": {
+                nid: sum(len(rs) for rs in node.router.routes.values())
+                for nid, node in self.nodes.items()
+            },
         }
 
     # -- event handlers ------------------------------------------------------
@@ -325,34 +476,102 @@ class MeshSimulator:
             print(f"[{self.current_time_ms:8} ms] [BATTERY ] Node {node_id} depleted during TX.")
             return
 
+        # FADCR Phase 3: every data frame gets a next hop (or the flood tag).
+        # Failover retries carry a fixed next hop (is_retry=True) and skip
+        # re-selection; FLOOD_TAG frames keep flood semantics (they are the
+        # explicit fallback and stay broadcast); ADVs are inherently broadcast.
+        if (self.routing == "fadcr" and not packet.is_adv
+                and packet.next_hop != FLOOD_TAG
+                and not data.get("is_retry", False)):
+            packet.next_hop = self.choose_next_hop(node)
+
+        # Link adaptation (directed data frames only). Broadcast frames and
+        # ADVs have no target link, so they keep the current operating point.
+        # The twin feeds the engine its OWN metrics: ETX + observation count
+        # from the FADCR router and the per-link retry tally (no RF model =>
+        # rssi/snr stay at the unknown defaults). The twin's channel model
+        # (calculate_p_drop) is distance-only and UNCHANGED, so adaptation
+        # does not alter delivery here; it drives the decision mechanism and
+        # the airtime/energy accounting (docs/LINK_ADAPTATION_REPORT.md).
+        directed = (self.routing == "fadcr" and not packet.is_adv
+                    and packet.next_hop not in (FLOOD_TAG, None))
+        if self.adaptive_link and directed:
+            nh = packet.next_hop
+            lq = node.router.link(nh)
+            # Honest metric feed: the twin has no RF model, so RSSI/SNR stay
+            # at the unknown defaults. Only metrics the sim actually tracks
+            # are fed: FADCR ETX + observation count, and the per-link retry
+            # tally (docs/LINK_ADAPTATION_REPORT.md section 4).
+            m = LinkMetrics(etx=lq.etx(),
+                            retries=node.link_retries.get(nh, 0),
+                            samples=len(lq.history))
+            if node.adapt.evaluate(m, int(self.current_time_ms)):
+                self.adaptation_changes += 1
+            node.sf = node.adapt.sf
+            node.tx_power_dbm = node.adapt.power
+        # Airtime accounting + SF histogram for every directed TX (when
+        # adaptation is off the SF stays at the baseline 9, so the off-run is
+        # the SF9 baseline).
+        if directed:
+            air = airtime_ms(len(json_payload(packet).encode()), node.sf)
+            node.airtime_total_ms += air
+            self.total_airtime_ms += air
+            node.sf_tx_count[node.sf] = node.sf_tx_count.get(node.sf, 0) + 1
+            self.sf_tx_count[node.sf] = self.sf_tx_count.get(node.sf, 0) + 1
+
         node.is_transmitting = True
         node.tx_end_time = self.current_time_ms + LORA_TX_TIME_MS
         node.seen_cache.add((packet.origin, packet.seq))
-        if packet.origin == node_id:
-            node.reports_sent += 1  # only count the originator's own transmissions
+        if packet.origin == node_id and not packet.is_adv:
+            node.reports_sent += 1  # only count the originator's own data reports
+        if packet.is_adv:
+            self.adv_count += 1     # count every ADV frame put on air
+        else:
+            self.data_tx_count += 1
 
         self.add_event(self.current_time_ms + LORA_TX_TIME_MS, "TX_DONE",
-                       {"node_id": node_id, "packet": packet})
+                       {"node_id": node_id, "packet": packet,
+                        "is_retry": data.get("is_retry", False)})
 
     def handle_tx_done(self, data: Dict[str, Any]):
         node_id = data["node_id"]
         node = self.nodes[node_id]
         node.is_transmitting = False
-
-        # Propagate to all nodes in range (flooding; FADCR route selection is
-        # layered on top by the sustained scenario's callers).
         packet = data["packet"]
+
+        # FADCR Phase 3: a directed data frame names its intended next hop.
+        intended = None
+        if self.routing == "fadcr" and not packet.is_adv and packet.next_hop != FLOOD_TAG:
+            intended = packet.next_hop
+
+        # Physical broadcast propagation (identical for both modes): distance
+        # loss is decided here; collision loss is decided at RX time.
+        scheduled_intended = False
         for target_id, target_node in self.nodes.items():
             if target_id == node_id or not target_node.alive:
                 continue
             dist = node.distance_to(target_node)
             if self.rng.random() < self.calculate_p_drop(dist):
                 continue  # lost in the channel
+            if intended is not None and target_id == intended:
+                scheduled_intended = True
             copied = packet.copy()
             copied.sender = node_id
             self.add_event(self.current_time_ms, "RX_PACKET", {
                 "rx_node_id": target_id, "tx_node_id": node_id,
                 "packet": copied, "distance": dist})
+
+        # FADCR Phase 3: the intended hop missed the frame on distance loss.
+        # Observe the failed link (feeds ETX) and retry once via failover; with
+        # no backup route, fall back to flooding. Collision-induced losses are
+        # observed at RX time (see handle_rx_packet) and do not trigger a
+        # retry (Phase-3 simplification).
+        if intended is not None:
+            if not scheduled_intended:
+                node.router.observe_link(intended, False)
+                node.link_retries[intended] = node.link_retries.get(intended, 0) + 1
+                if not data.get("is_retry", False):
+                    self._failover_retry(node, packet, intended)
 
     def handle_rx_packet(self, data: Dict[str, Any]):
         rx_node_id = data["rx_node_id"]
@@ -362,9 +581,16 @@ class MeshSimulator:
         if not rx_node.alive:
             return
 
-        # Collision: receiver is itself transmitting and misses the frame.
+        # Collision: receiver is itself transmitting and misses the frame. For
+        # FADCR, a collision on the intended hop is a failed delivery outcome
+        # that feeds the sender's ETX for that link.
         if rx_node.is_transmitting:
             self.collisions += 1
+            if (self.routing == "fadcr" and not packet.is_adv
+                    and packet.next_hop == rx_node_id):
+                self.nodes[tx_node_id].router.observe_link(rx_node_id, False)
+                txn = self.nodes[tx_node_id]
+                txn.link_retries[rx_node_id] = txn.link_retries.get(rx_node_id, 0) + 1
             return
 
         # Receiver consumes energy for the RX window.
@@ -373,10 +599,29 @@ class MeshSimulator:
             self.dead_nodes.append(rx_node_id)
             return
 
+        # FADCR Phase 2: route advertisements are handled by the ADV path
+        # (route learning + jittered rebroadcast) instead of data forwarding.
+        if packet.is_adv:
+            self.handle_route_adv(rx_node, packet)
+            return
+
+        # FADCR Phase 3: directed routing — accept only when addressed to us,
+        # or when the frame is an explicit flood (FLOOD_TAG / None). Everyone
+        # else drops silently, before dedup, so a later failover retry to this
+        # node is not suppressed by a copy it only overheard.
+        if self.routing == "fadcr" and packet.next_hop not in (rx_node_id, FLOOD_TAG, None):
+            return
+
         # Deduplication check
         if (packet.origin, packet.seq) in rx_node.seen_cache:
             return
         rx_node.seen_cache.add((packet.origin, packet.seq))
+
+        # FADCR Phase 3: an accepted copy is a successful delivery to the
+        # intended hop (feeds the sender's ETX for that link).
+        if self.routing == "fadcr" and not packet.is_adv and packet.next_hop == rx_node_id:
+            self.nodes[tx_node_id].router.observe_link(rx_node_id, True)
+            self.nodes[tx_node_id].link_retries[rx_node_id] = 0
 
         # Gateway captures the payload and stops (no re-flooding from sink).
         if rx_node.role == ROLE_GATEWAY:
@@ -451,7 +696,7 @@ def main(argv: Optional[List[str]] = None) -> None:
                         help="report cycles for the sustained scenario (288 = 1 day @ 5 min)")
     parser.add_argument("--seed", type=int, default=42, help="RNG seed for reproducibility")
     parser.add_argument("--routing", choices=["flood", "fadcr"], default="flood",
-                        help="forwarding mode: flood (default) or fadcr (Phase 1: mode plumbing only)")
+                        help="forwarding mode: flood (default) or fadcr (route-aware forwarding + failover)")
     parser.add_argument("--fadcr-demo", action="store_true", help="print the FADCR routing demo")
     args = parser.parse_args(argv)
 

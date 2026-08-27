@@ -51,7 +51,7 @@ public:
     // Initialize ADC configurations and control pins
     bool begin();
 
-    // Enable/Disable power supply to peripheral sensors (SX1262, MPU6050, Ultrasonic)
+    // Enable/Disable power supply to peripheral sensors (E22 LoRa, MPU6050, Ultrasonic, BMP280)
     void setPeripheralPower(bool enable);
 
     // Read analog sensor voltages

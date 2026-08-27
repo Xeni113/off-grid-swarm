@@ -1,0 +1,201 @@
+#!/usr/bin/env python3
+"""Generates tests/security_parity/fixtures/security_fixtures.h.
+
+The firmware native suite replays this header against crypto::aead_encrypt /
+aead_decrypt / chacha20_block / poly1305_mac, proving that the firmware
+primitive produces bit-identical output to the Python reference (which is
+itself verified against the RFC 8439 vectors in reference_chacha.py):
+
+    RFC 8439  ->  Python reference  ->  fixtures  ->  firmware C++  ==  same bytes
+
+Contents:
+  1. The five RFC 8439 test vectors (block, cipher, Poly1305, keygen, AEAD).
+  2. Deterministic differential cases: key/nonce/aad/plaintext from a seeded
+     xorshift (no crypto RNG), covering boundary lengths (0, 1, 15, 16, 17,
+     31, 63, 64, 65, 114, 200, 256 byte plaintexts; 0/12/64-byte AADs).
+
+The output is byte-deterministic: run_parity.py regenerates it and compares
+against the committed copy to catch reference drift.
+"""
+
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from reference_chacha import (  # noqa: E402
+    aead_encrypt, chacha20_block, poly1305,
+    RFC_BLOCK, RFC_CIPHER, RFC_POLY1305, RFC_KEYGEN, RFC_AEAD,
+)
+
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                   "fixtures", "security_fixtures.h")
+
+
+# ---------------------------------------------------------------------------
+# Deterministic byte generation (xorshift32, seeded - NOT a crypto RNG)
+# ---------------------------------------------------------------------------
+
+class Lcg:
+    def __init__(self, seed):
+        self.state = seed & 0xFFFFFFFF
+
+    def next_u32(self):
+        x = self.state
+        x ^= (x << 13) & 0xFFFFFFFF
+        x ^= x >> 17
+        x ^= (x << 5) & 0xFFFFFFFF
+        self.state = x & 0xFFFFFFFF
+        return self.state
+
+    def bytes(self, n):
+        return b"".join(self.next_u32().to_bytes(4, "little") for _ in range((n + 3) // 4))[:n]
+
+
+# ---------------------------------------------------------------------------
+# Fixture assembly
+# ---------------------------------------------------------------------------
+
+def fmt_bytes(data):
+    return ", ".join(f"0x{b:02x}" for b in data)
+
+
+aead_cases = []  # (name, key, nonce, aad, plain, ct_tag)
+block_vecs = []  # (name, key, nonce, counter, out)
+poly_vecs = []   # (name, key, msg, tag)
+
+# --- RFC 8439 vectors ---
+aead_cases.append(("RFC8439_2_8_2_AEAD",
+                   RFC_AEAD["key"], RFC_AEAD["nonce"], RFC_AEAD["aad"],
+                   RFC_AEAD["plain"], RFC_AEAD["ciphertext"] + RFC_AEAD["tag"]))
+ct_ea, tag_ea = aead_encrypt(RFC_AEAD["key"], RFC_AEAD["nonce"], b"", RFC_AEAD["plain"])
+aead_cases.append(("RFC8439_2_8_2_AEAD_empty_aad",
+                   RFC_AEAD["key"], RFC_AEAD["nonce"], b"",
+                   RFC_AEAD["plain"], ct_ea + tag_ea))
+ct_sun, tag_sun = aead_encrypt(RFC_CIPHER["key"], RFC_CIPHER["nonce"], b"",
+                               RFC_CIPHER["plain"])
+aead_cases.append(("RFC8439_2_4_2_cipher_as_plain",
+                   RFC_CIPHER["key"], RFC_CIPHER["nonce"], b"",
+                   RFC_CIPHER["plain"], ct_sun + tag_sun))
+
+block_vecs.append(("RFC8439_2_3_2_block",
+                   RFC_BLOCK["key"], RFC_BLOCK["nonce"], RFC_BLOCK["counter"],
+                   RFC_BLOCK["out"]))
+block_vecs.append(("RFC8439_2_6_2_keygen",
+                   RFC_KEYGEN["key"], RFC_KEYGEN["nonce"], 0, RFC_KEYGEN["otk"]))
+poly_vecs.append(("RFC8439_2_5_2_poly1305",
+                  RFC_POLY1305["key"], RFC_POLY1305["msg"], RFC_POLY1305["tag"]))
+
+# --- Differential cases (boundary lengths) ---
+lcg = Lcg(0x5EEDC0DE)
+plain_lens = [0, 1, 15, 16, 17, 31, 63, 64, 65, 114, 200, 256]
+aad_lens = [0, 12, 64]
+for idx, plen in enumerate(plain_lens, start=1):
+    for alen in aad_lens:
+        name = f"DIFF_{idx:02d}_p{plen}_a{alen}"
+        key = lcg.bytes(32)
+        nonce = lcg.bytes(12)
+        aad = lcg.bytes(alen)
+        plain = lcg.bytes(plen)
+        ct, tag = aead_encrypt(key, nonce, aad, plain)
+        aead_cases.append((name, key, nonce, aad, plain, ct + tag))
+
+# --- Collect unique blobs in deterministic order ---
+# C++ cannot declare zero-length arrays: all empty inputs share one 1-byte
+# blob (referenced with len 0).
+EMPTY = b""
+blob_map = {EMPTY: "kBlob_empty"}
+order = [EMPTY]
+for _, key, nonce, aad, plain, cttag in aead_cases:
+    for b in (key, nonce, aad, plain, cttag):
+        if b not in blob_map:
+            blob_map[b] = f"kBlob_{len(blob_map):03d}"
+            order.append(b)
+for _, key, nonce, counter, out in block_vecs:
+    for b in (key, nonce, out):
+        if b not in blob_map:
+            blob_map[b] = f"kBlob_{len(blob_map):03d}"
+            order.append(b)
+for _, key, msg, tag in poly_vecs:
+    for b in (key, msg, tag):
+        if b not in blob_map:
+            blob_map[b] = f"kBlob_{len(blob_map):03d}"
+            order.append(b)
+
+lines = []
+lines.append("// Generated by tests/security_parity/generate_fixtures.py - DO NOT EDIT BY HAND.")
+lines.append("// Source of truth: tests/security_parity/reference_chacha.py (RFC 8439-verified).")
+lines.append("// Replaying this header in the native suite proves firmware crypto::*")
+lines.append("// == Python reference byte-for-byte (same key/nonce/plain -> same ciphertext).")
+lines.append("#ifndef SECURITY_FIXTURES_H")
+lines.append("#define SECURITY_FIXTURES_H")
+lines.append("")
+lines.append("#include <cstddef>")
+lines.append("#include <cstdint>")
+lines.append("")
+lines.append("namespace security_fixtures {")
+lines.append("")
+for b in order:
+    if len(b) == 0:
+        lines.append(f"static const uint8_t {blob_map[b]}[1] = {{0x00}}; // empty input (len 0)")
+    else:
+        lines.append(f"static const uint8_t {blob_map[b]}[{len(b)}] = {{{fmt_bytes(b)}}};")
+lines.append("")
+lines.append("struct AeadCase {")
+lines.append("    const char* name;")
+lines.append("    const uint8_t* key;    size_t keyLen;")
+lines.append("    const uint8_t* nonce;  size_t nonceLen;")
+lines.append("    const uint8_t* aad;    size_t aadLen;")
+lines.append("    const uint8_t* plain;  size_t plainLen;")
+lines.append("    const uint8_t* ctTag;  size_t ctTagLen;")
+lines.append("};")
+lines.append("")
+lines.append("struct BlockVec {")
+lines.append("    const char* name;")
+lines.append("    const uint8_t* key;   size_t keyLen;")
+lines.append("    const uint8_t* nonce; size_t nonceLen;")
+lines.append("    uint32_t counter;")
+lines.append("    const uint8_t* out;   size_t outLen;")
+lines.append("};")
+lines.append("")
+lines.append("struct PolyVec {")
+lines.append("    const char* name;")
+lines.append("    const uint8_t* key;   size_t keyLen;")
+lines.append("    const uint8_t* msg;   size_t msgLen;")
+lines.append("    const uint8_t* tag;   size_t tagLen;")
+lines.append("};")
+lines.append("")
+lines.append("static const AeadCase kAeadCases[] = {")
+for name, key, nonce, aad, plain, cttag in aead_cases:
+    lines.append(
+        f'    {{"{name}", {blob_map[key]}, {len(key)}, {blob_map[nonce]}, {len(nonce)}, '
+        f'{blob_map[aad]}, {len(aad)}, {blob_map[plain]}, {len(plain)}, '
+        f'{blob_map[cttag]}, {len(cttag)}}},')
+lines.append("};")
+lines.append(f"static const int kAeadCaseCount = {len(aead_cases)};")
+lines.append("")
+lines.append("static const BlockVec kBlockVecs[] = {")
+for name, key, nonce, counter, out in block_vecs:
+    lines.append(
+        f'    {{"{name}", {blob_map[key]}, {len(key)}, {blob_map[nonce]}, {len(nonce)}, '
+        f'{counter}, {blob_map[out]}, {len(out)}}},')
+lines.append("};")
+lines.append(f"static const int kBlockVecCount = {len(block_vecs)};")
+lines.append("")
+lines.append("static const PolyVec kPolyVecs[] = {")
+for name, key, msg, tag in poly_vecs:
+    lines.append(
+        f'    {{"{name}", {blob_map[key]}, {len(key)}, {blob_map[msg]}, {len(msg)}, '
+        f'{blob_map[tag]}, {len(tag)}}},')
+lines.append("};")
+lines.append(f"static const int kPolyVecCount = {len(poly_vecs)};")
+lines.append("")
+lines.append("} // namespace security_fixtures")
+lines.append("")
+lines.append("#endif // SECURITY_FIXTURES_H")
+lines.append("")
+
+os.makedirs(os.path.dirname(OUT), exist_ok=True)
+with open(OUT, "w", encoding="utf-8") as f:
+    f.write("\n".join(lines) + "\n")
+print(f"wrote {OUT}: {len(aead_cases)} AEAD cases, {len(block_vecs)} block vecs, "
+      f"{len(poly_vecs)} poly vecs")
