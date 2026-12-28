@@ -1,105 +1,75 @@
-# Off-Grid Swarm - V0 Hydrological Mesh Network
+# OFF-GRID SWARM V0.1 — ESP32-WROOM + RA-02
 
-An autonomous, ultra-low-power, flood-resilient mesh communications network designed for remote river basin and flood plain monitoring.
+## Build targets
+- `buoy`: upload to the buoy ESP32 (NODE_ROLE=1)
+- `gateway`: upload to the receiver ESP32 (NODE_ROLE=0)
 
-Targeting: **ESP32-S3** + **SX1262 LoRa** + **MPU6050** + **JSN-SR04T** + **LiFePO4 battery** + **Solar charging**.
+## Wiring assumed by this firmware
 
----
+| Device | Signal | ESP32 GPIO |
+|---|---|---:|
+| RA-02 | SCK | 18 |
+| RA-02 | MISO | 19 |
+| RA-02 | MOSI | 23 |
+| RA-02 | NSS/CS | 27 |
+| RA-02 | RESET | 14 |
+| RA-02 | DIO0 | 26 |
+| BMP280 + MPU6050 | SDA | 21 |
+| BMP280 + MPU6050 | SCL | 22 |
+| JSN-SR04T | TRIG | 32 |
+| JSN-SR04T | ECHO | 33 |
+| NEO-7M | GPS TX -> ESP RX | 16 |
+| NEO-7M | GPS RX <- ESP TX | 17 |
 
-## 1. Repository Structure
+Power/I/O:
+- RA-02 is a 3.3V device. Do not apply 5V to its supply or SPI pins.
+- ESP32 GPIOs are not 5V tolerant. JSN-SR04T ECHO must be reduced to a safe 3.3V logic level.
+- All modules need a common ground.
+- Keep the RA-02 antenna attached before any transmission.
+- Do not immerse the electronics or exposed boards.
 
-```
-off-grid-swarm/
-├── README.md
-├── TEST_RESULTS.md          # Build gates + feature verification (updated 2026-08-16)
-├── docs/
-│   ├── V1_HARDWARE_ARCHITECTURE.md  # V1 buoy hardware architecture (single-selection; freeze pending)
-│   ├── hardware/            # V1 deployment package: 01..14 + BOM_FINAL, PIN_MAPPING,
-│   │                        #   WIRING_DIAGRAMS, ASSEMBLY_GUIDE, PROCUREMENT_GUIDE, checklists
-│   ├── MESH_PROTOCOL.md     # TARGET design (binary protocol) — NOT the shipped firmware
-│   ├── REPOSITORY_INVENTORY.md / TEST_COVERAGE_AUDIT.md / REPRODUCIBILITY_AUDIT.md /
-│   │   CONTRADICTION_REPORT.md / PROCUREMENT_READINESS.md / CRITICAL_ISSUES_BEFORE_HARDWARE_PURCHASE.md
-│   │   # independent audit deliverables (2026-08-16)
-│   └── architecture.md      # SUPERSEDED V0 design
-├── hardware/archive/        # V0 BOM/wiring — ARCHIVED, do not purchase (banners present)
-├── research/
-│   ├── README.md
-│   └── protocol_evaluation.md # Protocol trade-off study (flood-with-dedup chosen)
-├── simulation/
-│   ├── mesh_simulator.py    # Discrete-event digital twin (flood + FADCR modes)
-│   ├── fadcr.py             # ETX routing engine (simulation; firmware port in src/fadcr_router.h)
-│   ├── test_simulator.py    # 127 asserts, all PASS
-│   ├── campaigns.py         # Committed campaign harness (reproducibility)
-│   └── output/              # Regenerated campaign results (CSV/JSON/TXT)
-├── field-tests/
-│   ├── README.md            # Field test protocols (range, battery, self-healing)
-│   └── test_log_template.md # Template only — no field results recorded yet
-└── firmware/
-    ├── platformio.ini       # PlatformIO build config (esp32s3-devkitc-1, Arduino)
-    ├── include/hal_interface.h  # HAL: 13 base pins + 6 optional V1.1 pins
-    ├── src/                 # main, config, power, sensor, packet, lora, telemetry
-    │   └── asset_protection/  # GPS/NMEA, geofence, tamper, movement, recovery, DB (V1.1 add-ons)
-    └── test/                # test_native.cpp (20 tests), mocks/, run_native_msvc.bat
-```
+## Build and upload (VS Code / PlatformIO)
+1. Open this folder in VS Code with PlatformIO installed.
+2. Connect the buoy ESP32.
+3. Select environment `buoy`, then Build and Upload.
+4. Connect the second ESP32.
+5. Select environment `gateway`, then Build and Upload.
+6. Open both Serial Monitors at 115200 baud.
+7. Gateway should print received telemetry and RSSI/SNR.
 
----
-
-## 2. Firmware Architecture & Modules
-
-The node firmware is designed with a **modular component-based architecture** in C++ to allow code reusability, testing on local developer PCs, and physical hardware deployment.
-
-- **`config_manager`**: Reads and writes node properties (ID, frequency, TX power, water alarm levels) to ESP32 Non-Volatile Storage (NVS).
-- **`power_manager`**: Interpolates LiFePO4 battery discharge curve, checks solar charging telemetry, toggles high-side P-channel MOSFET power switch pins, and initiates deep sleep state.
-- **`sensor_manager`**: Implements 10us trigger pulse sequence for JSN-SR04T ultrasonic reading, triggers MPU6050, handles trigonometry for structural tilt calculations, and generates simulated waves if no physical hardware is found.
-- **`packet_manager`**: Serializes telemetry readings into standard JSON payloads conforming to:
-  `{"node":"BB01","water":145,"battery":82,"timestamp":123456}`
-- **`lora_manager`**: Initializes RadioLib driver interface and implements low-overhead flooding routing including duplicate seen-packet deduplication caches (max 32 entries) and hop limit enforcement.
-- **`telemetry_manager`**: Main state machine checking scheduling timers, evaluating alert triggers (water height > threshold or tilt > 30°), and controlling low-power transitions.
-
----
-
-## 3. Network Simulation (Python)
-
-To validate the mesh deduplication and flood-routing performance under various spatial node configurations, run the discrete event simulator:
-
+CLI:
 ```powershell
-python simulation/mesh_simulator.py
+pio run -e buoy
+pio run -e buoy -t upload
+pio device monitor -b 115200
+
+pio run -e gateway
+pio run -e gateway -t upload
+pio device monitor -b 115200
 ```
 
-The simulator models:
-- Signal path loss drop probability based on geographical distance.
-- Simultaneous transmission packet collision overlaps (interference).
-- Random backoff delay (CSMA) and hop limits.
+## Calibration you MUST do
+`SENSOR_HEIGHT_CM` in `src/main.cpp` is a placeholder of 100 cm.
+Measure the vertical distance from the JSN transducer face to your chosen zero-stage datum and replace it.
+The warning/critical thresholds are demonstration values only. They are not validated flood thresholds.
 
----
+## Implemented in V0.1
+- JSN-SR04T distance sampling (median of up to 3 readings)
+- Water-stage calculation relative to configured sensor datum
+- BMP280 temperature and pressure
+- MPU6050 tilt and acceleration-magnitude deviation
+- NEO-7M NMEA GPS parsing
+- SX1278 LoRa packet transmit/receive
+- Packet version, node ID, sequence, fault mask, RSSI and SNR
+- Demo warning/critical classification
 
-## 4. Local Development & Native Testing
+## Not yet implemented / not to be claimed
+- Multi-hop mesh forwarding, FADCR route selection, route advertisements
+- Authenticated encryption and replay protection
+- Acknowledged/retried delivery protocol
+- Solar/battery ADC telemetry (voltage-divider values and wiring must be confirmed)
+- Deep sleep and measured low-power management
+- Cloud/dashboard integration
+- Validated hydrological flood thresholds or operational flood warnings
 
-To compile the codebase and run the unit test suite natively on your machine (without physical ESP32 boards):
-
-1. **Verify Python Installation** (3.8+).
-2. **Setup virtualenv & Install PlatformIO Core**:
-   ```powershell
-   python -m venv .venv
-   # Windows:
-   .venv\Scripts\Activate.ps1
-   # Linux/Mac:
-   source .venv/bin/activate
-   
-   pip install platformio
-   ```
-3. **Execute Unit Tests**:
-   ```powershell
-   cd firmware
-   pio test -e native
-   ```
-
-To compile target binary for ESP32-S3 flashing:
-```powershell
-pio run -e esp32s3-devkitc-1
-```
-
----
-
-## 5. Licensing
-Distributed under the MIT License. See `LICENSE` for details.
+This release is a hardware bring-up and two-node telemetry baseline. Bench-test and validate each sensor before water testing.

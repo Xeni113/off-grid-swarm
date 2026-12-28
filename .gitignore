@@ -1,0 +1,13 @@
+﻿.venv/
+.venv-1/
+.freebuff/
+.pio/
+__pycache__/
+*.pyc
+_backup_*/
+.continue/
+*.bak
+*.log
+*.obj
+*.zip
+_backup_*
