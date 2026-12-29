@@ -3,6 +3,7 @@
 .freebuff/
 .pio/
 __pycache__/
+**/__pycache__/
 *.pyc
 _backup_*/
 .continue/

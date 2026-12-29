@@ -27,6 +27,7 @@ Design assumptions (mapped to MESH_PROTOCOL.md for the V1 binary protocol):
 
 from __future__ import annotations
 
+import math
 import random
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Sequence
@@ -41,6 +42,58 @@ ETX_DEGRADED = 3.0            # ETX at/above which a link is "degraded"
 HOP_PENALTY = 0.5             # per-hop cost added to route score
 ROUTE_VALIDITY_S = 1800       # route cache validity (30 min, per MESH_PROTOCOL.md)
 ROUTE_CACHE_MAX = 16          # max cached routes per node
+
+# Normalized one-shot route-score weights used by tools/run_fadcr_sim.py.
+FADCR_COST_WEIGHTS = {
+    "link_quality": 0.45,
+    "residual_energy": 0.20,
+    "hop_count": 0.20,
+    "alert_priority": 0.15,
+}
+
+
+def normalized_fadcr_cost(path, links, residual_energy, alert_priority,
+                          max_hops=8):
+    """Return a [0, 1] route cost from normalized radio, energy and urgency data.
+
+    ``path`` is an ordered sequence of node IDs including source and gateway;
+    ``links[(a, b)]`` is ``(RSSI dBm, SNR dB)`` for each directed hop.
+    Battery values and alert priority are in [0, 1]. Higher priority gives
+    fewer-hop routes more influence; lower cost is preferred.
+    """
+    if len(path) < 2:
+        raise ValueError("A route must include at least one hop")
+    if max_hops < 1 or len(path) - 1 > max_hops:
+        raise ValueError("Route exceeds the configured maximum hop count")
+    if not 0.0 <= alert_priority <= 1.0:
+        raise ValueError("Alert priority must be normalized to [0, 1]")
+
+    link_penalties = []
+    for left, right in zip(path, path[1:]):
+        if (left, right) not in links:
+            raise ValueError(f"Missing radio metrics for hop {left!r}->{right!r}")
+        rssi_dbm, snr_db = links[(left, right)]
+        if not math.isfinite(rssi_dbm) or not math.isfinite(snr_db):
+            raise ValueError("RSSI and SNR must be finite values")
+        rssi_quality = min(1.0, max(0.0, (rssi_dbm + 120.0) / 80.0))
+        snr_quality = min(1.0, max(0.0, (snr_db + 20.0) / 30.0))
+        link_penalties.append(1.0 - (0.65 * rssi_quality + 0.35 * snr_quality))
+
+    relay_nodes = path[1:-1]
+    for node in relay_nodes:
+        if node not in residual_energy or not 0.0 <= residual_energy[node] <= 1.0:
+            raise ValueError(f"Residual battery fraction for relay {node!r} must be in [0, 1]")
+    energy_penalty = (
+        sum(1.0 - residual_energy[node] for node in relay_nodes) / len(relay_nodes)
+        if relay_nodes else 0.0
+    )
+    hop_fraction = (len(path) - 1) / max_hops
+    return (
+        FADCR_COST_WEIGHTS["link_quality"] * sum(link_penalties) / len(link_penalties)
+        + FADCR_COST_WEIGHTS["residual_energy"] * energy_penalty
+        + FADCR_COST_WEIGHTS["hop_count"] * hop_fraction
+        + FADCR_COST_WEIGHTS["alert_priority"] * alert_priority * hop_fraction
+    )
 
 
 @dataclass

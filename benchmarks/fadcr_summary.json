@@ -1,0 +1,51 @@
+{
+  "seed": 20261229,
+  "trials_per_source_priority": 400,
+  "topology_nodes_including_gateway": 9,
+  "edges": 14,
+  "cost_weights": {
+    "link_quality": 0.45,
+    "residual_energy": 0.2,
+    "hop_count": 0.2,
+    "alert_priority": 0.15
+  },
+  "results": [
+    {
+      "algorithm": "fadcr",
+      "alert_priority": 0.0,
+      "mean_pdr_pct": 48.4,
+      "mean_hops": 3.2,
+      "mean_route_cost": 0.2558,
+      "sources": 5
+    },
+    {
+      "algorithm": "fadcr",
+      "alert_priority": 1.0,
+      "mean_pdr_pct": 49.6,
+      "mean_hops": 3.0,
+      "mean_route_cost": 0.3134,
+      "sources": 5
+    },
+    {
+      "algorithm": "shortest_hop",
+      "alert_priority": 0.0,
+      "mean_pdr_pct": 50.35,
+      "mean_hops": 2.8,
+      "mean_route_cost": 0.2729,
+      "sources": 5
+    },
+    {
+      "algorithm": "shortest_hop",
+      "alert_priority": 1.0,
+      "mean_pdr_pct": 50.35,
+      "mean_hops": 2.8,
+      "mean_route_cost": 0.3254,
+      "sources": 5
+    }
+  ],
+  "model_limitations": [
+    "Synthetic static RSSI/SNR and residual-energy inputs; no field-measured propagation model.",
+    "Independent per-hop packet outcomes; no retries, interference, duty-cycle, or correlated fading model.",
+    "Logical span is illustrative, not a surveyed geographic distance."
+  ]
+}

@@ -1,39 +1,222 @@
-import sys
+#!/usr/bin/env python3
+"""Generate publication-ready telemetry and routing figures from local CSVs."""
+
+import argparse
+import csv
+import math
+from collections import defaultdict
+from datetime import datetime
 from pathlib import Path
-import pandas as pd
-import matplotlib.pyplot as plt
 
-bench_dir = Path(__file__).resolve().parent.parent / "benchmarks"
-csv_files = sorted(bench_dir.glob("swarm_run_*.csv"), key=lambda p: p.stat().st_mtime)
-if not csv_files:
-    sys.exit("No swarm_run_*.csv files found in benchmarks/")
+try:
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.dates as mdates
+    import matplotlib.pyplot as plt
+except ImportError as exc:
+    raise SystemExit("matplotlib is required; install the project's plotting dependency in its virtual environment.") from exc
 
-target = Path(sys.argv[1]) if len(sys.argv) > 1 else csv_files[-1]
-df = pd.read_csv(target)
-df["pc_iso_time"] = pd.to_datetime(df["pc_iso_time"])
-unique_df = df[df["dup"] == False].copy()
 
-fig, axes = plt.subplots(3, 1, figsize=(10, 8), sharex=True)
-fig.suptitle(f"Off-Grid Swarm Mesh Benchmark — {target.name}", fontsize=13, fontweight="bold")
+ROOT = Path(__file__).resolve().parent.parent
+BENCH = ROOT / "benchmarks"
+FIGURES = BENCH / "figures"
+FAULT_BITS = ((0x01, "Ultrasonic"), (0x02, "IMU"), (0x04, "Barometer"),
+              (0x08, "GPS"), (0x10, "LoRa"))
 
-for src_id, grp in unique_df.groupby("src_id"):
-    lbl = f"BUOY_{int(src_id):02d}"
-    axes[0].plot(grp["pc_iso_time"], grp["rssi_dbm"], marker="o", markersize=3, label=lbl)
-    axes[1].plot(grp["pc_iso_time"], grp["snr_db"], marker="s", markersize=3, label=lbl)
-    axes[2].plot(grp["pc_iso_time"], grp["seq"], marker="^", markersize=3, label=lbl)
 
-axes[0].set_ylabel("RSSI (dBm)")
-axes[0].grid(True, alpha=0.3)
-axes[0].legend()
+def number(row, field):
+    try:
+        value = float(row[field])
+        return value if math.isfinite(value) else None
+    except (KeyError, TypeError, ValueError):
+        return None
 
-axes[1].set_ylabel("SNR (dB)")
-axes[1].grid(True, alpha=0.3)
 
-axes[2].set_ylabel("Packet Seq #")
-axes[2].set_xlabel("Timestamp")
-axes[2].grid(True, alpha=0.3)
+def read_csv(path):
+    with path.open(newline="", encoding="utf-8-sig") as source:
+        return list(csv.DictReader(source))
 
-plt.tight_layout()
-out_png = target.with_suffix(".png")
-plt.savefig(out_png, dpi=200)
-print(f"[SAVED] {out_png} | Unique packets: {len(unique_df)} | Mean RSSI: {unique_df['rssi_dbm'].mean():.1f} dBm | Mean SNR: {unique_df['snr_db'].mean():.1f} dB")
+
+def parse_bool(value):
+    return str(value).strip().lower() in ("true", "1", "yes")
+
+
+def derive_pdr(rows):
+    trackers = {}
+    values = []
+    for row in rows:
+        try:
+            src = int(row["src_id"])
+            seq = int(row["seq"]) & 0xFFFFFFFF
+        except (KeyError, TypeError, ValueError):
+            values.append(None)
+            continue
+        state = trackers.setdefault(src, {"last": None, "received": 0, "expected": 0})
+        if not parse_bool(row.get("dup", "")):
+            if state["last"] is None:
+                state.update({"last": seq, "expected": 1, "received": 1})
+            else:
+                delta = (seq - state["last"]) & 0xFFFFFFFF
+                if 0 < delta < 0x80000000:
+                    state["expected"] += delta
+                    state["last"] = seq
+                    state["received"] += 1
+        values.append(100.0 * state["received"] / state["expected"] if state["expected"] else None)
+    return values
+
+
+def save_figure(fig, stem):
+    FIGURES.mkdir(parents=True, exist_ok=True)
+    for extension in ("png", "svg"):
+        output = FIGURES / f"{stem}.{extension}"
+        fig.savefig(output, dpi=240 if extension == "png" else None, bbox_inches="tight")
+    plt.close(fig)
+
+
+def plot_telemetry(path, rows):
+    valid_time = []
+    for row in rows:
+        try:
+            stamp = datetime.fromisoformat(row.get("pc_iso_time", "").replace("Z", "+00:00"))
+            valid_time.append((stamp, row))
+        except ValueError:
+            continue
+    if valid_time:
+        fig, stage_ax = plt.subplots(figsize=(11, 5.2))
+        rate_ax = stage_ax.twinx()
+        for src in sorted({row.get("src_id", "") for _, row in valid_time}):
+            series = [(stamp, row) for stamp, row in valid_time if row.get("src_id", "") == src]
+            stage = [(stamp, number(row, "stage_cm")) for stamp, row in series]
+            rate = [(stamp, number(row, "rate_cm_min")) for stamp, row in series]
+            stage = [(t, v) for t, v in stage if v is not None]
+            rate = [(t, v) for t, v in rate if v is not None]
+            label = f"Buoy {int(src):02d}" if str(src).isdigit() else f"Node {src}"
+            if stage:
+                stage_ax.plot([p[0] for p in stage], [p[1] for p in stage],
+                              marker="o", markersize=3, label=f"{label} stage")
+            if rate:
+                rate_ax.plot([p[0] for p in rate], [p[1] for p in rate],
+                             marker=".", linestyle="--", alpha=.8, label=f"{label} rate")
+        stage_ax.axhline(50, color="#e0a526", linestyle=":", label="Warning threshold (demo)")
+        stage_ax.axhline(70, color="#c83b3b", linestyle=":", label="Critical threshold (demo)")
+        stage_ax.set_ylabel("Stage (cm)")
+        rate_ax.set_ylabel("Rate of rise (cm/min)")
+        stage_ax.set_xlabel("Local receive time")
+        stage_ax.xaxis.set_major_formatter(mdates.DateFormatter("%m-%d %H:%M"))
+        stage_ax.grid(True, alpha=.25)
+        handles, labels = stage_ax.get_legend_handles_labels()
+        h2, l2 = rate_ax.get_legend_handles_labels()
+        stage_ax.legend(handles + h2, labels + l2, fontsize=8, loc="best")
+        fig.suptitle(f"Water stage and rate of rise · {path.name}")
+        save_figure(fig, f"{path.stem}_stage_rate")
+
+    pdr = derive_pdr(rows)
+    points = []
+    for row, pdr_value in zip(rows, pdr):
+        x = number(row, "distance_m")
+        x_label = "Measured distance (m)"
+        if x is None:
+            x = number(row, "hops")
+            x_label = "Hop count (no measured distance in this log)"
+        if x is None:
+            continue
+        points.append((x, number(row, "rssi_dbm"), number(row, "snr_db"),
+                       number(row, "pdr_pct") if number(row, "pdr_pct") is not None else pdr_value))
+    if points:
+        grouped = defaultdict(list)
+        for point in points:
+            grouped[point[0]].append(point)
+        xs = sorted(grouped)
+        means = {index: [sum(p[index] for p in grouped[x] if p[index] is not None) /
+                         len([p for p in grouped[x] if p[index] is not None])
+                         if any(p[index] is not None for p in grouped[x]) else None
+                         for x in xs] for index in (1, 2, 3)}
+        fig, ax = plt.subplots(figsize=(9, 5))
+        ax.plot(xs, means[1], "o-", color="#2563eb", label="Mean RSSI (dBm)")
+        ax.plot(xs, means[2], "s-", color="#16a34a", label="Mean SNR (dB)")
+        ax.set_xlabel(x_label)
+        ax.set_ylabel("RSSI / SNR (dB)")
+        ax.grid(True, alpha=.25)
+        ax2 = ax.twinx()
+        if any(value is not None for value in means[3]):
+            ax2.plot(xs, means[3], "^-", color="#dc2626", label="PDR (%)")
+            ax2.set_ylabel("Packet delivery ratio (%)")
+            lines, labels = ax.get_legend_handles_labels()
+            lines2, labels2 = ax2.get_legend_handles_labels()
+            ax.legend(lines + lines2, labels + labels2, loc="best")
+        else:
+            ax.legend(loc="best")
+        fig.suptitle(f"Link quality and delivery · {path.name}")
+        save_figure(fig, f"{path.stem}_link_pdr")
+
+    counts = []
+    for bit, label in FAULT_BITS:
+        observed = [int(number(row, "fault") or 0) for row in rows if number(row, "fault") is not None]
+        counts.append(sum(bool(mask & bit) for mask in observed))
+    if any(counts):
+        fig, ax = plt.subplots(figsize=(8, 4.5))
+        ax.bar([item[1] for item in FAULT_BITS], counts, color="#c24141")
+        ax.set_ylabel("Frames with reported sensor fault")
+        ax.set_title(f"Sensor fault resilience observations · {path.name}")
+        ax.grid(axis="y", alpha=.25)
+        save_figure(fig, f"{path.stem}_fault_resilience")
+    print(f"[PLOT] {path.name}: {len(rows)} telemetry rows")
+
+
+def plot_fadcr(path):
+    rows = read_csv(path)
+    required = {"algorithm", "alert_priority", "logical_span_km", "pdr_pct", "hops"}
+    if not rows or not required.issubset(rows[0]):
+        print(f"[PLOT] Skipping {path.name}: missing FADCR benchmark columns")
+        return
+    groups = defaultdict(list)
+    for row in rows:
+        groups[(row["algorithm"], float(row["alert_priority"]))].append(row)
+    fig, (pdr_ax, hop_ax) = plt.subplots(1, 2, figsize=(11, 4.6))
+    colors = {"shortest_hop": "#2563eb", "fadcr": "#d97706"}
+    markers = {0.0: "o", 1.0: "s"}
+    for (algorithm, priority), values in sorted(groups.items()):
+        values.sort(key=lambda row: float(row["logical_span_km"]))
+        label = f"{algorithm.replace('_', ' ').title()}, priority {priority:g}"
+        xs = [float(row["logical_span_km"]) for row in values]
+        style = {"color": colors.get(algorithm), "marker": markers.get(priority, "o"),
+                 "linestyle": "-" if priority == 0 else "--", "label": label}
+        pdr_ax.plot(xs, [float(row["pdr_pct"]) for row in values], **style)
+        hop_ax.plot(xs, [float(row["hops"]) for row in values], **style)
+    pdr_ax.set(xlabel="Illustrative river span (km; synthetic)", ylabel="Packet delivery ratio (%)",
+               ylim=(0, 105))
+    hop_ax.set(xlabel="Illustrative river span (km; synthetic)", ylabel="Selected route hops")
+    for axis in (pdr_ax, hop_ax):
+        axis.grid(True, alpha=.25)
+        axis.legend(fontsize=8)
+    fig.suptitle("FADCR vs shortest-hop · seeded synthetic mesh")
+    save_figure(fig, "fadcr_routing_comparison")
+    print(f"[PLOT] {path.name}: routing comparison figure")
+
+
+def main():
+    global BENCH, FIGURES
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("csv", nargs="?", type=Path, help="Optional telemetry CSV to plot instead of all telemetry logs")
+    parser.add_argument("--benchmarks-dir", type=Path, default=BENCH)
+    args = parser.parse_args()
+    BENCH = args.benchmarks_dir
+    FIGURES = BENCH / "figures"
+    if args.csv:
+        telemetry_paths = [args.csv]
+    else:
+        telemetry_paths = sorted(p for p in BENCH.glob("swarm_run_*.csv"))
+    for path in telemetry_paths:
+        if path.is_file():
+            plot_telemetry(path, read_csv(path))
+    fadcr_path = BENCH / "fadcr_comparison.csv"
+    if fadcr_path.is_file():
+        plot_fadcr(fadcr_path)
+    if not telemetry_paths and not fadcr_path.is_file():
+        parser.error(f"No telemetry or FADCR CSVs found in {BENCH}")
+    print(f"[PLOT] Figures saved under {FIGURES}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,48 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Build All Firmware Offline",
+      "type": "shell",
+      "command": "$pio = if (Test-Path '.venv\\Scripts\\pio.exe') { '.venv\\Scripts\\pio.exe' } else { '.venv-1\\Scripts\\pio.exe' }; $env:PLATFORMIO_OFFLINE = 'true'; & $pio run -e buoy_01 -e buoy_02 -e gateway",
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Flash buoy_01 + Monitor",
+      "type": "shell",
+      "command": "$py = if (Test-Path '.venv\\Scripts\\python.exe') { '.venv\\Scripts\\python.exe' } else { '.venv-1\\Scripts\\python.exe' }; & $py tools\\flash.py buoy_01 --monitor",
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Flash gateway + Monitor",
+      "type": "shell",
+      "command": "$py = if (Test-Path '.venv\\Scripts\\python.exe') { '.venv\\Scripts\\python.exe' } else { '.venv-1\\Scripts\\python.exe' }; & $py tools\\flash.py gateway --monitor",
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Flash buoy_02 + Monitor",
+      "type": "shell",
+      "command": "$py = if (Test-Path '.venv\\Scripts\\python.exe') { '.venv\\Scripts\\python.exe' } else { '.venv-1\\Scripts\\python.exe' }; & $py tools\\flash.py buoy_02 --monitor",
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Launch Live Dashboard (localhost:8050)",
+      "type": "shell",
+      "command": "$py = if (Test-Path '.venv\\Scripts\\python.exe') { '.venv\\Scripts\\python.exe' } else { '.venv-1\\Scripts\\python.exe' }; & $py tools\\dashboard.py",
+      "options": { "cwd": "${workspaceFolder}" },
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    {
+      "label": "Run FADCR Benchmarks & Plots",
+      "type": "shell",
+      "command": "$py = if (Test-Path '.venv\\Scripts\\python.exe') { '.venv\\Scripts\\python.exe' } else { '.venv-1\\Scripts\\python.exe' }; & $py tools\\run_fadcr_sim.py; if ($LASTEXITCODE -eq 0) { & $py tools\\plot_benchmarks.py }",
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    }
+  ]
+}

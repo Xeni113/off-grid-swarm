@@ -1,12 +1,3 @@
-$utf8 = [System.Text.UTF8Encoding]::new($false)
-
-$pio = [System.IO.File]::ReadAllText("platformio.ini")
-if ($pio -notmatch "\[env:imu_us_test\]") {
-    $envBlock = "`r`n[env:imu_us_test]`r`nextends = env`r`nbuild_src_filter = +<imu_us_test.cpp> -<main.cpp>`r`n"
-    [System.IO.File]::WriteAllText("platformio.ini", $pio + $envBlock, $utf8)
-}
-
-[System.IO.File]::WriteAllText("src\imu_us_test.cpp", @'
 #include <Arduino.h>
 #include <Wire.h>
 
@@ -133,4 +124,3 @@ void loop() {
 
     delay(800);
 }
-'@, $utf8)
