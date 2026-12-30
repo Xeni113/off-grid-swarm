@@ -66,40 +66,31 @@ silkscreen, module pinout, logic voltage, common ground, and wiring continuity
 before powering the assembly. Measure the battery divider output at GPIO 34
 before connecting it to the ESP32.
 
-## Telemetry and binary packet (42 bytes)
+## Telemetry and binary packet (48 bytes, V3.0)
 
 All fields are packed, with multi-byte integers in the ESP32's little-endian
-representation. The CRC covers the first 40 bytes.
+representation. CRC-16/CCITT-FALSE covers bytes 0–45 and is stored in bytes
+46–47. See [field_deployment.md](field_deployment.md) for the complete
+offset/size/encoding table.
 
 | Byte offset | Size | Field | Encoding / meaning |
 |---:|---:|---|---|
-| 0 | 1 | `magic` | `0xA5` |
-| 1 | 1 | `version` | `0x01` |
-| 2 | 1 | `pkt_type` | telemetry `0x01` |
-| 3 | 1 | `src_id` | originating node |
-| 4 | 1 | `last_hop_id` | most recent forwarder |
-| 5 | 1 | `hop_count` | relay count |
-| 6 | 1 | `ttl` | initialized to 3; decremented on relay |
-| 7 | 1 | `alert_level` | normal 0, warning 1, critical 2, sensor error 3 |
-| 8 | 4 | `seq` | source sequence number |
-| 12 | 2 | `fault_mask` | bits below |
-| 14 | 2 | `vbat_mv` | ADC millivolts × 2 (divider assumption) |
-| 16 | 2 | `dist_mm` | millimetres; `-1` means unavailable |
-| 18 | 2 | `stage_mm` | millimetres; `-1` means unavailable |
-| 20 | 2 | `rate_mm_min` | mm/min; `INT16_MIN` means unavailable |
-| 22 | 2 | `temp_c_x10` | °C × 10; `INT16_MIN` means unavailable |
-| 24 | 2 | `press_pa_div10` | hPa × 10; zero means unavailable |
-| 26 | 2 | `tilt_deg_x10` | degrees × 10; `UINT16_MAX` means unavailable |
-| 28 | 2 | `motion_mg` | acceleration-magnitude deviation in mg; `UINT16_MAX` unavailable |
-| 30 | 4 | `lat_e7` | latitude × 10⁷; zeroed without GPS fix |
-| 34 | 4 | `lon_e7` | longitude × 10⁷; zeroed without GPS fix |
-| 38 | 1 | `sats` | satellite count |
-| 39 | 1 | `gps_valid` | 1 for valid recent location, otherwise 0 |
-| 40 | 2 | `crc16` | CRC-16/CCITT polynomial `0x1021`, initial value `0xFFFF`, no reflection |
+| 0–9 | 10 | Header | magic `0xA5`, version `0x03`, packet type, source/destination, last/next hop, hops, TTL, alert |
+| 10 | 4 | `seq` | Source sequence number (or acknowledged sequence) |
+| 14 | 2 | `fault_mask` | sensor and battery fault bits |
+| 16 | 2 | `vbat_mv` | measured battery millivolts |
+| 18 | 2 | `route_cost_x100` | FADCR route score scaled by 1000 |
+| 20–33 | 14 | Sensor values | distance, stage, rise rate, temperature, pressure, tilt, motion |
+| 34 | 4 | `lat_e7` | latitude × 10⁷ |
+| 38 | 4 | `lon_e7` | longitude × 10⁷ |
+| 42 | 1 | `sats` | satellite count |
+| 43 | 1 | `gps_valid` | 1 for valid recent location, otherwise 0 |
+| 44 | 2 | `reserved` | Reserved; zero in V3.0 |
+| 46 | 2 | `crc16` | CRC-16/CCITT-FALSE |
 
 Fault bits: ultrasonic `0x01`, IMU `0x02`, barometer `0x04`, GPS `0x08`, LoRa
-`0x10`. Sensor errors are reported as data; no GPS fix indoors is expected and
-does not block telemetry. The sonar retains a recent valid sample for up to
+`0x10`, and low battery `0x20`. Sensor errors are reported as data; no GPS fix
+indoors is expected and does not block telemetry. The sonar retains a recent valid sample for up to
 three consecutive misses; after that, stage is unavailable and the fault bit
 is set. Stage is `max(0, sensor_height_cm - distance_cm)`. Defaults are height
 100 cm, warning 50 cm, critical 70 cm: measure and replace these for the site.
@@ -168,7 +159,8 @@ availability, and response procedures before any field trial.
 2. In PowerShell, set `$pio` and `$python` to the `.venv` executables, falling
    back to `.venv-1` if needed. Set
    `$env:PLATFORMIO_OFFLINE = "true"` before each PlatformIO invocation. Build
-   all targets with `& $pio run -e buoy_01 -e buoy_02 -e gateway`.
+   all production targets with
+   `& $pio run -e buoy_01 -e buoy_02 -e anchor_01 -e gateway -e buoy_sim`.
 3. Flash with
    `& $python tools\flash.py <environment> --port COMx --monitor`, after
    confirming the role/port.

@@ -69,7 +69,7 @@ def save_figure(fig, stem):
     FIGURES.mkdir(parents=True, exist_ok=True)
     for extension in ("png", "svg"):
         output = FIGURES / f"{stem}.{extension}"
-        fig.savefig(output, dpi=240 if extension == "png" else None, bbox_inches="tight")
+        fig.savefig(output, dpi=300 if extension == "png" else None, bbox_inches="tight")
     plt.close(fig)
 
 
@@ -165,32 +165,45 @@ def plot_telemetry(path, rows):
 
 def plot_fadcr(path):
     rows = read_csv(path)
-    required = {"algorithm", "alert_priority", "logical_span_km", "pdr_pct", "hops"}
+    metrics = (
+        ("pdr_pct", "Packet delivery ratio (%)", "fadcr_pdr"),
+        ("mean_latency_ms", "End-to-end latency (ms)", "fadcr_end_to_end_latency"),
+        ("energy_j_per_delivered_packet", "Energy per delivered packet (J)", "fadcr_energy_per_delivered_packet"),
+        ("route_recovery_ms", "Route recovery time (ms)", "fadcr_route_recovery_time"),
+    )
+    required = {"algorithm", "scenario", *(metric[0] for metric in metrics)}
     if not rows or not required.issubset(rows[0]):
         print(f"[PLOT] Skipping {path.name}: missing FADCR benchmark columns")
         return
-    groups = defaultdict(list)
-    for row in rows:
-        groups[(row["algorithm"], float(row["alert_priority"]))].append(row)
-    fig, (pdr_ax, hop_ax) = plt.subplots(1, 2, figsize=(11, 4.6))
-    colors = {"shortest_hop": "#2563eb", "fadcr": "#d97706"}
-    markers = {0.0: "o", 1.0: "s"}
-    for (algorithm, priority), values in sorted(groups.items()):
-        values.sort(key=lambda row: float(row["logical_span_km"]))
-        label = f"{algorithm.replace('_', ' ').title()}, priority {priority:g}"
-        xs = [float(row["logical_span_km"]) for row in values]
-        style = {"color": colors.get(algorithm), "marker": markers.get(priority, "o"),
-                 "linestyle": "-" if priority == 0 else "--", "label": label}
-        pdr_ax.plot(xs, [float(row["pdr_pct"]) for row in values], **style)
-        hop_ax.plot(xs, [float(row["hops"]) for row in values], **style)
-    pdr_ax.set(xlabel="Illustrative river span (km; synthetic)", ylabel="Packet delivery ratio (%)",
-               ylim=(0, 105))
-    hop_ax.set(xlabel="Illustrative river span (km; synthetic)", ylabel="Selected route hops")
-    for axis in (pdr_ax, hop_ax):
-        axis.grid(True, alpha=.25)
-        axis.legend(fontsize=8)
-    fig.suptitle("FADCR vs shortest-hop · seeded synthetic mesh")
-    save_figure(fig, "fadcr_routing_comparison")
+    scenarios = list(dict.fromkeys(row["scenario"] for row in rows))
+    algorithms = list(dict.fromkeys(row["algorithm"] for row in rows))
+    colors = {"shortest_hop": "#2563eb", "fadcr": "#d97706",
+              "controlled_flooding": "#16a34a"}
+    for field, ylabel, stem in metrics:
+        grouped = defaultdict(list)
+        for row in rows:
+            value = number(row, field)
+            if value is not None:
+                grouped[(row["scenario"], row["algorithm"])].append(value)
+        fig, ax = plt.subplots(figsize=(10, 5.5))
+        width = .8 / max(1, len(algorithms))
+        xpositions = list(range(len(scenarios)))
+        for index, algorithm in enumerate(algorithms):
+            values = []
+            for scenario in scenarios:
+                sample = grouped.get((scenario, algorithm), [])
+                values.append(sum(sample) / len(sample) if sample else 0)
+            offset = (index - (len(algorithms) - 1) / 2) * width
+            ax.bar([x + offset for x in xpositions], values, width,
+                   color=colors.get(algorithm, "#64748b"),
+                   label=algorithm.replace("_", " ").title())
+        ax.set_xticks(xpositions)
+        ax.set_xticklabels(scenarios, rotation=12, ha="right")
+        ax.set_ylabel(ylabel)
+        ax.grid(axis="y", alpha=.25)
+        ax.legend(fontsize=9)
+        fig.suptitle(f"{ylabel} · seeded synthetic Brahmaputra mesh scenarios")
+        save_figure(fig, stem)
     print(f"[PLOT] {path.name}: routing comparison figure")
 
 

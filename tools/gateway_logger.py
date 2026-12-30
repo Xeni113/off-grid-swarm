@@ -19,13 +19,54 @@ except ImportError:
 
 ROOT = Path(__file__).resolve().parent.parent
 FIELDS = [
-    "pc_iso_time", "src_id", "last_hop", "hops", "seq", "dup",
-    "rssi_dbm", "snr_db", "alert", "fault", "vbat_mv",
-    "dist_cm", "stage_cm", "rate_cm_min", "temp_c", "press_hpa",
-    "tilt_deg", "motion_g", "gps_ok", "sats", "lat", "lon",
-    "pdr_pct", "expected_packets", "lost_packets",
+    "pc_iso_time", "event", "pkt_type", "src_id", "dst_id", "last_hop",
+    "next_hop", "hops", "seq", "dup", "rssi_dbm", "snr_db",
+    "fadcr_cost", "alert", "fault", "vbat_mv", "dist_cm", "stage_cm",
+    "rate_cm_min", "temp_c", "press_hpa", "tilt_deg", "motion_g",
+    "gps_ok", "sats", "lat", "lon", "pdr_pct", "expected_packets",
+    "lost_packets",
 ]
 USB_IDS = {(0x10C4, 0xEA60), (0x1A86, 0x7523), (0x1A86, 0x55D4)}
+
+
+def parse_gateway_json(line):
+    """Decode a JSON line and normalize V3.0 gateway packet metadata."""
+    packet = json.loads(line)
+    if not isinstance(packet, dict):
+        raise ValueError("gateway JSON line must contain an object")
+    if packet.get("event") not in ("rx_telemetry", "rx_sos"):
+        return None
+    try:
+        packet["src_id"] = int(packet["src_id"])
+        packet["seq"] = int(packet["seq"]) & 0xFFFFFFFF
+    except (KeyError, TypeError, ValueError) as exc:
+        raise ValueError("gateway packet requires integer src_id and seq") from exc
+    packet["hops"] = int(packet.get("hops", 0))
+    packet["dup"] = bool(packet.get("dup", False))
+    return packet
+
+
+def update_pdr(stats, packet):
+    """Update sequence-gap PDR for telemetry only; SOS retries are separate."""
+    src = packet["src_id"]
+    state = stats.setdefault(src, {"last": None, "expected": 0, "received": 0})
+    if packet["event"] != "rx_telemetry":
+        expected = state["expected"]
+        pdr = 100.0 * state["received"] / expected if expected else 0.0
+        return pdr, expected, max(0, expected - state["received"])
+    seq = packet["seq"]
+    if not packet["dup"]:
+        if state["last"] is None:
+            state.update({"last": seq, "expected": 1, "received": 1})
+        else:
+            delta = (seq - state["last"]) & 0xFFFFFFFF
+            if 0 < delta < 0x80000000:
+                state["expected"] += delta
+                state["received"] += 1
+                state["last"] = seq
+    expected = state["expected"]
+    pdr = 100.0 * state["received"] / expected if expected else 0.0
+    return pdr, expected, max(0, expected - state["received"])
 
 
 def choose_port(requested):
@@ -75,64 +116,37 @@ def main():
                             if not raw:
                                 continue
                             try:
-                                packet = json.loads(raw)
-                            except json.JSONDecodeError:
+                                packet = parse_gateway_json(raw)
+                            except (json.JSONDecodeError, ValueError):
                                 malformed += 1
                                 if malformed == 1 or malformed % 100 == 0:
                                     print(f"[LOGGER] Skipped malformed JSON line ({malformed} total).", file=sys.stderr)
                                 continue
-                            if not isinstance(packet, dict):
-                                malformed += 1
+                            if packet is None:
+                                print(f"[SYS] {raw}")
                                 continue
-                            if packet.get("event") != "rx_telemetry":
-                                print(f"[SYS] {packet}")
-                                continue
-                            try:
-                                src = int(packet["src_id"])
-                                seq = int(packet["seq"]) & 0xFFFFFFFF
-                                hops = int(packet.get("hops", 0))
-                            except (KeyError, TypeError, ValueError):
-                                malformed += 1
-                                continue
-
-                            state = stats.setdefault(src, {"last": None, "expected": 0, "received": 0,
-                                                           "duplicates": 0, "relayed": 0})
-                            duplicate = bool(packet.get("dup", False))
-                            if duplicate:
-                                state["duplicates"] += 1
-                            else:
-                                if state["last"] is None:
-                                    state["last"] = seq
-                                    state["expected"] = 1
-                                    state["received"] = 1
-                                    state["relayed"] += int(hops > 0)
-                                else:
-                                    delta = (seq - state["last"]) & 0xFFFFFFFF
-                                    if 0 < delta < 0x80000000:
-                                        state["expected"] += delta
-                                        state["last"] = seq
-                                        state["received"] += 1
-                                        state["relayed"] += int(hops > 0)
-                                    elif delta == 0:
-                                        state["duplicates"] += 1
-                                # Equal or older out-of-order frames do not inflate PDR.
-                            expected = state["expected"]
-                            pdr = 100.0 * state["received"] / expected if expected else 0.0
+                            src = packet["src_id"]
+                            seq = packet["seq"]
+                            hops = packet["hops"]
+                            duplicate = packet["dup"]
+                            pdr, expected, lost = update_pdr(stats, packet)
                             row = dict(packet)
                             row.update({
                                 "pc_iso_time": datetime.now().isoformat(timespec="seconds"),
-                                "src_id": src, "seq": seq, "hops": hops, "dup": duplicate,
                                 "pdr_pct": round(pdr, 2),
                                 "expected_packets": expected,
-                                "lost_packets": max(0, expected - state["received"]),
+                                "lost_packets": lost,
                             })
                             writer.writerow(row)
                             output.flush()
-                            if not duplicate:
+                            if packet["event"] == "rx_sos":
+                                print(f"[SOS] BUOY_{src:02d} seq={seq} hops={hops} "
+                                      f"RSSI={packet.get('rssi_dbm')}dBm")
+                            elif not duplicate:
                                 print(f"[{row['pc_iso_time']}] BUOY_{src:02d} seq={seq} "
                                       f"hops={hops} stage={packet.get('stage_cm')}cm "
                                       f"RSSI={packet.get('rssi_dbm')}dBm SNR={packet.get('snr_db')}dB "
-                                      f"PDR={pdr:.1f}% ({state['received']}/{expected})")
+                                      f"PDR={pdr:.1f}% ({expected - lost}/{expected})")
                 except (serial.SerialException, OSError) as exc:
                     print(f"[LOGGER] {port} disconnected: {exc}; retrying in {args.reconnect_delay:g}s.",
                           file=sys.stderr)

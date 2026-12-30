@@ -1,4 +1,4 @@
-﻿.venv/
+.venv/
 .venv-1/
 .freebuff/
 .pio/
@@ -9,6 +9,10 @@ _backup_*/
 .continue/
 *.bak
 *.log
+*.log.*
+*.tmp
+*.temp
+*.trace
 *.obj
 *.zip
 _backup_*

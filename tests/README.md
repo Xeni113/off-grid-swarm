@@ -24,8 +24,15 @@ This directory is the entry point for project testing. There are two automated s
 
 | Gate | Command | Status |
 |---|---|---|
-| ESP32-S3 firmware | `cd firmware && python -m platformio run -e esp32s3-devkitc-1` | PASS |
+| V3 ESP32 roles | `pio run -e buoy_01 -e buoy_02 -e anchor_01 -e gateway -e buoy_sim` | Offline build |
 
-## 4. Coverage report
+## 4. Ground-station verification
+
+- **Location:** `tests/test_ground_station.py`
+- **Coverage:** V3 gateway JSON parsing, sequence-gap PDR, and local dashboard
+  HTML/API demo and SOS acknowledgment endpoints; no hardware or serial port.
+- **Run:** `python tests/test_ground_station.py`
+
+## 5. Coverage report
 
 See `docs/TEST_COVERAGE_REPORT.md` for the requirement-to-test map, coverage gaps, and the HIL checklist that hardware bring-up must close.

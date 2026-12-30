@@ -1,6 +1,6 @@
 {
   "seed": 20261229,
-  "trials_per_source_priority": 400,
+  "trials_per_source_scenario": 400,
   "topology_nodes_including_gateway": 9,
   "edges": 14,
   "cost_weights": {
@@ -9,43 +9,116 @@
     "hop_count": 0.2,
     "alert_priority": 0.15
   },
+  "scenarios": [
+    {
+      "id": "baseline_calm",
+      "name": "Baseline Calm"
+    },
+    {
+      "id": "monsoon_drift",
+      "name": "Monsoon Drift & Link Degradation"
+    },
+    {
+      "id": "battery_failure",
+      "name": "Node Battery Depletion/Failure"
+    }
+  ],
   "results": [
     {
-      "algorithm": "fadcr",
-      "alert_priority": 0.0,
-      "mean_pdr_pct": 48.4,
+      "scenario_id": "baseline_calm",
+      "algorithm": "controlled_flooding",
+      "mean_pdr_pct": 90.2,
       "mean_hops": 3.2,
-      "mean_route_cost": 0.2558,
+      "mean_latency_ms": 379.86,
+      "mean_energy_j_per_delivered_packet": 0.14069,
+      "mean_route_recovery_ms": 0.0,
       "sources": 5
     },
     {
+      "scenario_id": "baseline_calm",
       "algorithm": "fadcr",
-      "alert_priority": 1.0,
-      "mean_pdr_pct": 49.6,
-      "mean_hops": 3.0,
-      "mean_route_cost": 0.3134,
+      "mean_pdr_pct": 46.85,
+      "mean_hops": 3.2,
+      "mean_latency_ms": 384.0,
+      "mean_energy_j_per_delivered_packet": 0.14819,
+      "mean_route_recovery_ms": 0.0,
       "sources": 5
     },
     {
+      "scenario_id": "baseline_calm",
       "algorithm": "shortest_hop",
-      "alert_priority": 0.0,
-      "mean_pdr_pct": 50.35,
+      "mean_pdr_pct": 49.95,
       "mean_hops": 2.8,
-      "mean_route_cost": 0.2729,
+      "mean_latency_ms": 336.0,
+      "mean_energy_j_per_delivered_packet": 0.13085,
+      "mean_route_recovery_ms": 0.0,
       "sources": 5
     },
     {
+      "scenario_id": "battery_failure",
+      "algorithm": "controlled_flooding",
+      "mean_pdr_pct": 55.4,
+      "mean_hops": 2.2,
+      "mean_latency_ms": 851.42,
+      "mean_energy_j_per_delivered_packet": 0.1055,
+      "mean_route_recovery_ms": 490.0,
+      "sources": 5
+    },
+    {
+      "scenario_id": "battery_failure",
+      "algorithm": "fadcr",
+      "mean_pdr_pct": 42.75,
+      "mean_hops": 2.4,
+      "mean_latency_ms": 1200.0,
+      "mean_energy_j_per_delivered_packet": 0.16779,
+      "mean_route_recovery_ms": 840.0,
+      "sources": 5
+    },
+    {
+      "scenario_id": "battery_failure",
       "algorithm": "shortest_hop",
-      "alert_priority": 1.0,
-      "mean_pdr_pct": 50.35,
+      "mean_pdr_pct": 43.5,
+      "mean_hops": 2.2,
+      "mean_latency_ms": 2850.0,
+      "mean_energy_j_per_delivered_packet": 0.14353,
+      "mean_route_recovery_ms": 2520.0,
+      "sources": 5
+    },
+    {
+      "scenario_id": "monsoon_drift",
+      "algorithm": "controlled_flooding",
+      "mean_pdr_pct": 88.25,
+      "mean_hops": 3.8,
+      "mean_latency_ms": 700.72,
+      "mean_energy_j_per_delivered_packet": 0.14274,
+      "mean_route_recovery_ms": 315.0,
+      "sources": 5
+    },
+    {
+      "scenario_id": "monsoon_drift",
+      "algorithm": "fadcr",
+      "mean_pdr_pct": 43.25,
+      "mean_hops": 3.4,
+      "mean_latency_ms": 948.0,
+      "mean_energy_j_per_delivered_packet": 0.15022,
+      "mean_route_recovery_ms": 540.0,
+      "sources": 5
+    },
+    {
+      "scenario_id": "monsoon_drift",
+      "algorithm": "shortest_hop",
+      "mean_pdr_pct": 46.95,
       "mean_hops": 2.8,
-      "mean_route_cost": 0.3254,
+      "mean_latency_ms": 1956.0,
+      "mean_energy_j_per_delivered_packet": 0.13085,
+      "mean_route_recovery_ms": 1620.0,
       "sources": 5
     }
   ],
   "model_limitations": [
     "Synthetic static RSSI/SNR and residual-energy inputs; no field-measured propagation model.",
-    "Independent per-hop packet outcomes; no retries, interference, duty-cycle, or correlated fading model.",
-    "Logical span is illustrative, not a surveyed geographic distance."
+    "Independent seeded edge outcomes; no retransmission, interference, duty-cycle, or correlated fading model.",
+    "Logical span is illustrative, not a surveyed geographic distance.",
+    "Latency, energy, and route-recovery values are comparative model estimates, not measurements."
   ]
 }

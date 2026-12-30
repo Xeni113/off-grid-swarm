@@ -9,7 +9,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parent.parent
-ENVIRONMENTS = ("buoy_01", "buoy_02", "gateway")
+ENVIRONMENTS = ("buoy_01", "buoy_02", "anchor_01", "gateway", "buoy_sim")
 USB_IDS = {(0x10C4, 0xEA60), (0x1A86, 0x7523), (0x1A86, 0x55D4)}
 
 

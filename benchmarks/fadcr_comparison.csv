@@ -1,21 +1,46 @@
-seed,algorithm,source_id,alert_priority,logical_span_km,route,hops,route_cost,mean_relay_battery_pct,trials,delivered,pdr_pct
-20261229,shortest_hop,3,0.0,1.8,3-1-0,2,0.164891,85.0,400,291,72.75
-20261229,fadcr,3,0.0,1.8,3-1-0,2,0.164891,85.0,400,291,72.75
-20261229,shortest_hop,3,1.0,1.8,3-1-0,2,0.202391,85.0,400,291,72.75
-20261229,fadcr,3,1.0,1.8,3-1-0,2,0.202391,85.0,400,291,72.75
-20261229,shortest_hop,5,0.0,3.0,5-2-0,2,0.3145,48.0,400,224,56.0
-20261229,fadcr,5,0.0,3.0,5-4-1-0,3,0.2395,88.5,400,205,51.25
-20261229,shortest_hop,5,1.0,3.0,5-2-0,2,0.352,48.0,400,224,56.0
-20261229,fadcr,5,1.0,3.0,5-4-1-0,3,0.29575,88.5,400,205,51.25
-20261229,shortest_hop,6,0.0,3.6,6-4-1-0,3,0.25975,88.5,400,178,44.5
-20261229,fadcr,6,0.0,3.6,6-4-1-0,3,0.25975,88.5,400,178,44.5
-20261229,shortest_hop,6,1.0,3.6,6-4-1-0,3,0.316,88.5,400,178,44.5
-20261229,fadcr,6,1.0,3.6,6-4-1-0,3,0.316,88.5,400,178,44.5
-20261229,shortest_hop,7,0.0,4.2,7-3-1-0,3,0.310406,57.5,400,176,44.0
-20261229,fadcr,7,0.0,4.2,7-6-4-1-0,4,0.303951,72.33,400,152,38.0
-20261229,shortest_hop,7,1.0,4.2,7-3-1-0,3,0.366656,57.5,400,176,44.0
-20261229,fadcr,7,1.0,4.2,7-3-1-0,3,0.366656,57.5,400,176,44.0
-20261229,shortest_hop,8,0.0,4.8,8-6-4-1-0,4,0.315201,72.33,400,138,34.5
-20261229,fadcr,8,0.0,4.8,8-7-3-1-0,4,0.311023,65.0,400,142,35.5
-20261229,shortest_hop,8,1.0,4.8,8-6-4-1-0,4,0.390201,72.33,400,138,34.5
-20261229,fadcr,8,1.0,4.8,8-7-3-1-0,4,0.386023,65.0,400,142,35.5
+seed,scenario_id,scenario,algorithm,source_id,logical_span_km,route,hops,route_cost,trials,delivered,pdr_pct,mean_latency_ms,energy_j_per_delivered_packet,route_recovery_ms
+20261229,baseline_calm,Baseline Calm,fadcr,3,1.8,3-1-0,2,0.164891,400,306,76.5,240.0,0.08,0.0
+20261229,baseline_calm,Baseline Calm,shortest_hop,3,1.8,3-1-0,2,,400,306,76.5,240.0,0.08,0.0
+20261229,baseline_calm,Baseline Calm,controlled_flooding,3,1.8,3-5-2-0,3,,400,373,93.25,279.57,0.12438,0.0
+20261229,baseline_calm,Baseline Calm,fadcr,5,3.0,5-4-1-0,3,0.2395,400,180,45.0,360.0,0.12,0.0
+20261229,baseline_calm,Baseline Calm,shortest_hop,5,3.0,5-2-0,2,,400,223,55.75,240.0,0.08333,0.0
+20261229,baseline_calm,Baseline Calm,controlled_flooding,5,3.0,5-3-1-0,3,,400,365,91.25,294.58,0.138,0.0
+20261229,baseline_calm,Baseline Calm,fadcr,6,3.6,6-4-1-0,3,0.25975,400,165,41.25,360.0,0.12,0.0
+20261229,baseline_calm,Baseline Calm,shortest_hop,6,3.6,6-4-1-0,3,,400,165,41.25,360.0,0.12,0.0
+20261229,baseline_calm,Baseline Calm,controlled_flooding,6,3.6,6-4-2-0,3,,400,361,90.25,386.26,0.14809,0.0
+20261229,baseline_calm,Baseline Calm,fadcr,7,4.2,7-6-4-1-0,4,0.303951,400,126,31.5,480.0,0.19054,0.0
+20261229,baseline_calm,Baseline Calm,shortest_hop,7,4.2,7-3-1-0,3,,400,173,43.25,360.0,0.18039,0.0
+20261229,baseline_calm,Baseline Calm,controlled_flooding,7,4.2,7-3-1-0,3,,400,360,90.0,437.0,0.145,0.0
+20261229,baseline_calm,Baseline Calm,fadcr,8,4.8,8-7-3-1-0,4,0.311023,400,160,40.0,480.0,0.23039,0.0
+20261229,baseline_calm,Baseline Calm,shortest_hop,8,4.8,8-6-4-1-0,4,,400,132,33.0,480.0,0.19054,0.0
+20261229,baseline_calm,Baseline Calm,controlled_flooding,8,4.8,8-6-4-1-0,4,,400,345,86.25,501.91,0.14796,0.0
+20261229,monsoon_drift,Monsoon Drift & Link Degradation,fadcr,3,1.8,3-1-0,2,0.218797,400,266,66.5,780.0,0.08,540.0
+20261229,monsoon_drift,Monsoon Drift & Link Degradation,shortest_hop,3,1.8,3-1-0,2,,400,266,66.5,1860.0,0.08,1620.0
+20261229,monsoon_drift,Monsoon Drift & Link Degradation,controlled_flooding,3,1.8,3-1-4-2-0,4,,400,360,90.0,607.33,0.12725,315.0
+20261229,monsoon_drift,Monsoon Drift & Link Degradation,fadcr,5,3.0,5-4-1-0,3,0.275438,400,165,41.25,900.0,0.12,540.0
+20261229,monsoon_drift,Monsoon Drift & Link Degradation,shortest_hop,5,3.0,5-2-0,2,,400,244,61.0,1860.0,0.08333,1620.0
+20261229,monsoon_drift,Monsoon Drift & Link Degradation,controlled_flooding,5,3.0,5-3-1-0,3,,400,370,92.5,603.0,0.13938,315.0
+20261229,monsoon_drift,Monsoon Drift & Link Degradation,fadcr,6,3.6,6-4-1-0,3,0.25975,400,182,45.5,900.0,0.12,540.0
+20261229,monsoon_drift,Monsoon Drift & Link Degradation,shortest_hop,6,3.6,6-4-1-0,3,,400,182,45.5,1980.0,0.12,1620.0
+20261229,monsoon_drift,Monsoon Drift & Link Degradation,controlled_flooding,6,3.6,6-4-2-0,3,,400,362,90.5,703.18,0.14896,315.0
+20261229,monsoon_drift,Monsoon Drift & Link Degradation,fadcr,7,4.2,7-6-4-1-0,4,0.303951,400,137,34.25,1020.0,0.19054,540.0
+20261229,monsoon_drift,Monsoon Drift & Link Degradation,shortest_hop,7,4.2,7-3-1-0,3,,400,152,38.0,1980.0,0.18039,1620.0
+20261229,monsoon_drift,Monsoon Drift & Link Degradation,controlled_flooding,7,4.2,7-6-5-2-0,4,,400,337,84.25,760.46,0.14728,315.0
+20261229,monsoon_drift,Monsoon Drift & Link Degradation,fadcr,8,4.8,8-7-6-4-1-0,5,0.317969,400,115,28.75,1140.0,0.24054,540.0
+20261229,monsoon_drift,Monsoon Drift & Link Degradation,shortest_hop,8,4.8,8-6-4-1-0,4,,400,95,23.75,2100.0,0.19054,1620.0
+20261229,monsoon_drift,Monsoon Drift & Link Degradation,controlled_flooding,8,4.8,8-7-6-4-1-0,5,,400,336,84.0,829.64,0.15085,315.0
+20261229,battery_failure,Node Battery Depletion/Failure,fadcr,3,1.8,3-1-0,2,0.164891,400,301,75.25,1080.0,0.08,840.0
+20261229,battery_failure,Node Battery Depletion/Failure,shortest_hop,3,1.8,3-1-0,2,,400,301,75.25,2760.0,0.08,2520.0
+20261229,battery_failure,Node Battery Depletion/Failure,controlled_flooding,3,1.8,3-1-0,2,,400,361,90.25,759.25,0.10409,490.0
+20261229,battery_failure,Node Battery Depletion/Failure,fadcr,5,3.0,5-3-1-0,3,0.271656,400,228,57.0,1200.0,0.18039,840.0
+20261229,battery_failure,Node Battery Depletion/Failure,shortest_hop,5,3.0,5-2-0,2,,400,243,60.75,2760.0,0.08333,2520.0
+20261229,battery_failure,Node Battery Depletion/Failure,controlled_flooding,5,3.0,5-2-0,2,,400,361,90.25,772.88,0.09989,490.0
+20261229,battery_failure,Node Battery Depletion/Failure,fadcr,6,3.6,,0,,400,0,0.0,,,840.0
+20261229,battery_failure,Node Battery Depletion/Failure,shortest_hop,6,3.6,,0,,400,0,0.0,,,2520.0
+20261229,battery_failure,Node Battery Depletion/Failure,controlled_flooding,6,3.6,,0,,400,0,0.0,,,490.0
+20261229,battery_failure,Node Battery Depletion/Failure,fadcr,7,4.2,7-3-1-0,3,0.310406,400,165,41.25,1200.0,0.18039,840.0
+20261229,battery_failure,Node Battery Depletion/Failure,shortest_hop,7,4.2,7-3-1-0,3,,400,165,41.25,2880.0,0.18039,2520.0
+20261229,battery_failure,Node Battery Depletion/Failure,controlled_flooding,7,4.2,7-3-1-0,3,,400,211,52.75,886.4,0.10934,490.0
+20261229,battery_failure,Node Battery Depletion/Failure,fadcr,8,4.8,8-7-3-1-0,4,0.311023,400,161,40.25,1320.0,0.23039,840.0
+20261229,battery_failure,Node Battery Depletion/Failure,shortest_hop,8,4.8,8-7-3-1-0,4,,400,161,40.25,3000.0,0.23039,2520.0
+20261229,battery_failure,Node Battery Depletion/Failure,controlled_flooding,8,4.8,8-7-3-1-0,4,,400,175,43.75,987.14,0.10869,490.0

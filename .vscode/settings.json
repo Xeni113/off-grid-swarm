@@ -1,16 +1,17 @@
 {
-  "search.exclude": {
-    "**/.venv": true,
-    "**/.venv-1": true,
-    "**/.pio": true,
-    "**/.freebuff": true,
-    "**/.continue": true,
-    "**/benchmarks/*.csv": true
-  },
-  "files.watcherExclude": {
-    "**/.venv/**": true,
-    "**/.venv-1/**": true,
-    "**/.pio/**": true,
-    "**/.freebuff/**": true
-  }
+    "search.exclude":  {
+                           "**/.venv":  true,
+                           "**/.venv-1":  true,
+                           "**/.pio":  true,
+                           "**/.freebuff":  true,
+                           "**/.continue":  true,
+                           "**/benchmarks/*.csv":  true
+                       },
+    "files.watcherExclude":  {
+                                 "**/.venv/**":  true,
+                                 "**/.venv-1/**":  true,
+                                 "**/.pio/**":  true,
+                                 "**/.freebuff/**":  true
+                             },
+    "task.allowAutomaticTasks":  "on"
 }
